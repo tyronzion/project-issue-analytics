@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHECKS, appStatus, completion, overallStatus, monitoringScore, monitoringSummary, timeStats, timeByPriority, timeByGroup, estimateMinutes, vsEstimate } from '../shared/logic.js';
+import { CHECKS, LEGACY_CHECKS, NA, normalizeChecks, checksDone, checksNa, appStatus, completion, overallStatus, monitoringScore, monitoringSummary, timeStats, timeByPriority, timeByGroup, estimateMinutes, vsEstimate } from '../shared/logic.js';
 
 const all = Object.fromEntries(CHECKS.map((c) => [c.key, true]));
 const app = (over) => ({ checks: {}, dependabots: 'Not Started', codeReview: 'Not Started', report: 'Not Started', priority: 'High', ...over });
 
-test('App status follows the 12 checklist items', () => {
+test('App status follows the 14 checklist items', () => {
+  assert.equal(CHECKS.length, 14);
   assert.equal(appStatus({}), 'Not Started');
-  assert.equal(appStatus({ testing: true }), 'In Progress');
+  assert.equal(appStatus({ informationGathering: true }), 'In Progress');
   assert.equal(appStatus(all), 'Uploaded');
 });
 
@@ -21,7 +22,7 @@ test('completion: App 40 + 20 per finished deliverable (matches the Excel ladder
 });
 
 test('status and monitoring score', () => {
-  assert.equal(overallStatus(app({ checks: { testing: true }, dependabots: 'Done', codeReview: 'Done', report: 'Done' })), 'In Progress');
+  assert.equal(overallStatus(app({ checks: { informationGathering: true }, dependabots: 'Done', codeReview: 'Done', report: 'Done' })), 'In Progress');
   const done = app({ checks: all, dependabots: 'Done', codeReview: 'Done', report: 'Done' });
   assert.equal(overallStatus(done), 'Done');
   assert.equal(monitoringScore(done), 3);
@@ -74,4 +75,30 @@ test('time spent vs the man-hours estimate', () => {
   assert.equal(vsEstimate(1260, 'High'), 'within');
   assert.equal(vsEstimate(899, 'High'), 'under');
   assert.equal(vsEstimate(null, 'High'), null);
+});
+
+test('N/A items count as complete', () => {
+  const someNa = Object.fromEntries(CHECKS.map((c, i) => [c.key, i < 3 ? NA : true]));
+  assert.equal(checksDone(someNa), 14);
+  assert.equal(checksNa(someNa), 3);
+  assert.equal(appStatus(someNa), 'Uploaded');
+  assert.equal(appStatus({ aiTesting: NA }), 'In Progress');
+  assert.equal(completion(app({ checks: someNa })), 40);
+});
+
+test('legacy checklist: fully ticked old apps read as all done; partial ones start fresh', () => {
+  const legacyAll = Object.fromEntries(LEGACY_CHECKS.map((k) => [k, true]));
+  const n = normalizeChecks(legacyAll);
+  assert.equal(appStatus(n), 'Uploaded');
+  assert.equal(n.testing, true, 'old ticks are kept');
+  assert.equal(appStatus(normalizeChecks({ ...legacyAll, uploaded: false })), 'Not Started');
+  // Unticking a mapped app sticks (explicit false on new items stops the re-mapping).
+  const cleared = normalizeChecks({ ...n, ...Object.fromEntries(CHECKS.map((c) => [c.key, false])) });
+  assert.equal(appStatus(cleared), 'Not Started');
+});
+
+test('normalizeChecks drops unknown keys and odd values', () => {
+  assert.deepEqual(normalizeChecks({ api: 'na', aiTesting: 'yes', evil: true, __proto__: { x: 1 } }), { api: 'na', aiTesting: false });
+  assert.deepEqual(normalizeChecks(null), {});
+  assert.deepEqual(normalizeChecks([true]), {});
 });

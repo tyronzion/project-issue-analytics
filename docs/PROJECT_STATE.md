@@ -1,6 +1,6 @@
 # Project State
 
-_Last updated: 2026-11-17_
+_Last updated: 2026-11-24_
 
 ## Current phase
 The app is in production use and gets features added incrementally. The Assessment Tracker was merged in on 2026-10-13, which brings all three parts (analytics, monitors and tracker) into one app.
@@ -11,6 +11,7 @@ The sign-in page offers two options, "Sign in with Microsoft" and the classic te
 - Classic login keeps working throughout.
 
 ## Recently completed
+- **New checklist categories + N/A** (2026-11-24, D20; pushed to `main`, **not deployed**). The tracker checklist is now the 14 workbook testing categories, each done / N/A / blank (Checklist grid click cycles; editor has an N/A button per item). On `dev-copy.db`: 290 fully-done apps stay Uploaded, 1 partly-done app resets. Checked: `test:tracker` on both engines, lint, build.
 - **Users can sync Jira with their own API token** (2026-11-19, D8 amended; branch `jira-user-token`, **not pushed or deployed**). Settings → Jira Integration is open to users; their own-token sync is limited to the team's Jira hosts (`auth/jiraAccess.js`, `JIRA_ALLOWED_HOSTS`), refuses redirects, 6 per minute, and only updates their own browser. Project Metrics' "Sync from Jira" uses a saved token for anyone. Checked: lint, test:auth 37/37 (new `jiraAccess.test.js`), monitor, tracker, pia, build, and the route live as a user (http / private IP / other host → 400, 7th call → 429).
 - **Advisory check: export and cleaner extraction** (2026-11-19, D19; branch `advisory-export`, **not pushed or deployed**). "Export affected apps (.xlsx)" (Affected + Possibly affected, plus an Advisory sheet). Extraction no longer takes protocol / score / kernel numbers ("TLS 1.3", "CVSS 3.1", "since v4.15") or "X and later" first-affected versions as fixes; workbook words named without a fixed version are folded under "Also named in the advisory". Seen on the first real use (nginx2root page in production).
 - **Tech Risk Analyzer: Advisory check** (2026-11-19, D19; branch `tech-risk-advisory`, **not pushed or deployed**). Paste the link to a vulnerability write-up; the server reads the page (SSRF-guarded, nothing stored), the page proposes the products it names that the workbook also names, with their fixed versions (editable), and rates every app and repository Affected / Possibly affected / Not affected. Paste-the-text fallback; added to the Excel export. Checked: lint, `test:tracker` (incl. `advisory.test.js`: SSRF guard, redirects, rate limit, extraction, ratings), auth, monitor, pia, build. **Not yet checked:** a real advisory page fetched from production (needs outbound https there).

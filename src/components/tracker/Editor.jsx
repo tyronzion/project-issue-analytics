@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { X, Trash2, History, Archive, ArchiveRestore, Ticket, Lock, AlertTriangle, FileDown, KeyRound } from 'lucide-react';
-import { CHECKS, PRIORITIES, TASK_STATUSES, SEALS, QUARTERS, CLASSIFICATIONS, enrich, isDecommissioned, matchKey } from '../../../tracker/shared/logic.js';
+import { CHECKS, NA, checkState, PRIORITIES, TASK_STATUSES, SEALS, QUARTERS, CLASSIFICATIONS, enrich, isDecommissioned, matchKey } from '../../../tracker/shared/logic.js';
 import { api } from './api.js';
 import { StatusPill, Progress, SealBadge, fmtDate, fmtMinutes, cx } from './ui.jsx';
 import ReportDialog from './report/ReportDialog.jsx';
@@ -63,7 +63,7 @@ export default function Editor({ row, periods, testers, onClose, onSaved, onDele
 
   const set = (k) => (v) => setDraft((d) => ({ ...d, [k]: v }));
   const live = enrich(draft);
-  const allChecked = CHECKS.every((c) => draft.checks[c.key]);
+  const allChecked = CHECKS.every((c) => checkState(draft.checks[c.key]));
   const changed = Object.keys(BLANK).concat('period').filter((k) => JSON.stringify(draft[k] ?? '') !== JSON.stringify(row[k] ?? (isNew ? BLANK[k] : '')));
 
   async function save() {
@@ -219,23 +219,41 @@ export default function Editor({ row, periods, testers, onClose, onSaved, onDele
               <h3 className="at-section-title" style={{ marginBottom: 0 }}>
                 App testing checklist <span className="font-normal at-muted">({live.checksDone}/{CHECKS.length})</span>
               </h3>
-              <button type="button" onClick={() => set('checks')(Object.fromEntries(CHECKS.map((c) => [c.key, !allChecked])))} className="at-link text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => set('checks')({ ...draft.checks, ...Object.fromEntries(CHECKS.map((c) => [c.key, allChecked ? false : draft.checks[c.key] === NA ? NA : true])) })}
+                className="at-link text-xs font-bold"
+              >
                 {allChecked ? 'Clear all' : 'Tick all'}
               </button>
             </div>
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-              {CHECKS.map((c) => (
-                <label key={c.key} className={cx('at-check-option', draft.checks[c.key] && 'at-check-option--on')}>
-                  <input type="checkbox" checked={!!draft.checks[c.key]} onChange={(e) => set('checks')({ ...draft.checks, [c.key]: e.target.checked })} className="w-4 h-4" />
-                  {c.label}
-                </label>
-              ))}
+              {CHECKS.map((c) => {
+                const state = checkState(draft.checks[c.key]);
+                const setItem = (v) => set('checks')({ ...draft.checks, [c.key]: v });
+                return (
+                  <label key={c.key} className={cx('at-check-option', state === 'done' && 'at-check-option--on', state === 'na' && 'at-check-option--na')}>
+                    <input type="checkbox" checked={state === 'done'} disabled={state === 'na'} onChange={(e) => setItem(e.target.checked)} className="w-4 h-4" />
+                    <span className="min-w-0">{c.label}</span>
+                    <button
+                      type="button"
+                      onClick={(e) => { e.preventDefault(); setItem(state === 'na' ? false : NA); }}
+                      aria-pressed={state === 'na'}
+                      aria-label={`${c.label}: not applicable`}
+                      title="Not applicable"
+                      className="at-na-toggle"
+                    >
+                      N/A
+                    </button>
+                  </label>
+                );
+              })}
               <label className="at-check-option" style={{ borderStyle: 'dashed' }}>
                 <input type="checkbox" checked={!!draft.mobileApp} onChange={(e) => set('mobileApp')(e.target.checked)} className="w-4 h-4" />
                 Mobile App
               </label>
             </div>
-            <p className="mt-1.5 text-xs at-muted">App status: <b>{live.app}</b>. All 12 ticked makes it "Uploaded" (+40%) and enables the assessment report.</p>
+            <p className="mt-1.5 text-xs at-muted">App status: <b>{live.app}</b>{live.checksNa > 0 && <> · {live.checksNa} N/A</>}. Every item ticked or marked N/A (not applicable) makes it "Uploaded" (+40%) and enables the assessment report.</p>
           </section>
 
           <section>

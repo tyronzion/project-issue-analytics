@@ -7,9 +7,10 @@ import { reportReady, reportKind, sealFromCounts, buildReport, sealSpiel, fullAd
 
 const all = Object.fromEntries(CHECKS.map((c) => [c.key, true]));
 
-test('report is ready only when all 12 checklist items are ticked', () => {
+test('report is ready only when every checklist item is ticked or N/A', () => {
   assert.equal(reportReady({ checks: all }), true);
-  assert.equal(reportReady({ checks: { ...all, uploaded: false } }), false);
+  assert.equal(reportReady({ checks: { ...all, aiTesting: 'na' } }), true);
+  assert.equal(reportReady({ checks: { ...all, privacyConsent: false } }), false);
   assert.equal(reportReady({}), false);
 });
 

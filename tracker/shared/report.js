@@ -4,7 +4,7 @@
 // Security Seal spiel, grammar-checked.
 import { CHECKS, checksDone } from './logic.js';
 
-// The report can be downloaded once every App testing checklist item is ticked.
+// The report can be downloaded once every App testing checklist item is ticked or marked N/A.
 export const reportReady = (a) => checksDone(a?.checks) === CHECKS.length;
 
 // Rules of Engagement tickets use the RoE summary template; everything else the Full Assessment report.

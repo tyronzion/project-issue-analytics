@@ -1,5 +1,5 @@
 import XLSX from 'xlsx';
-import { CHECKS, TRACKS, enrich, normalizePriority, normalizeSeal } from '../shared/logic.js';
+import { CHECKS, LEGACY_CHECKS, TRACKS, enrich, normalizeChecks, normalizePriority, normalizeSeal } from '../shared/logic.js';
 
 // Full-assessment sheets the importer recognises, e.g. "2026 Bi Annual Full assessment".
 const SHEET_PATTERNS = [
@@ -55,11 +55,13 @@ function toIsoDate(cell) {
 }
 
 function readChecklistRow(ws, row) {
-  const checks = {};
-  CHECKS.forEach((c, i) => {
+  // The workbook checklist sheet has the 12 legacy items (B..M); normalizeChecks maps a complete row.
+  const legacy = {};
+  LEGACY_CHECKS.forEach((key, i) => {
     const cell = ws[XLSX.utils.encode_cell({ r: row - 1, c: 1 + i })];
-    checks[c.key] = cell?.v === true || String(cell?.v).toUpperCase() === 'TRUE';
+    legacy[key] = cell?.v === true || String(cell?.v).toUpperCase() === 'TRUE';
   });
+  const checks = normalizeChecks(legacy);
   const mobile = ws[`N${row}`];
   return { checks, mobileApp: mobile?.v === true || String(mobile?.v).toUpperCase() === 'TRUE' };
 }

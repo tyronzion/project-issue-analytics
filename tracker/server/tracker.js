@@ -4,7 +4,7 @@ import { openDb, FIELDS, toApi, toDb, listApps } from './db.js';
 import { parseWorkbook, previewOf, importCycles } from './importer.js';
 import { syncTickets } from './sync.js';
 import { readTargets, saveTargets, addTargetsFromRoe, addRowsForTargets, ignoreTargetRow } from './targets.js';
-import { TRACKS, SEALS, matchKey } from '../shared/logic.js';
+import { TRACKS, SEALS, matchKey, normalizeChecks, checkState } from '../shared/logic.js';
 import { normalizeReportInfo, normalizeSnapshot } from '../shared/report.js';
 import { targetKey } from '../shared/targets.js';
 import { mountAccess } from './access.js';
@@ -142,8 +142,10 @@ export async function createTracker({ root, getTickets = null, ticketStatus = ()
       for (const [k, v] of changes) {
         if (k === '__sealSource') continue;
         if (k === 'checks') {
-          for (const key of new Set([...Object.keys(before.checks), ...Object.keys(v || {})])) {
-            if (!!before.checks[key] !== !!v?.[key]) logChange.run(current.id, `checklist.${key}`, String(!!before.checks[key]), String(!!v?.[key]), user);
+          const next = normalizeChecks(v);
+          for (const key of new Set([...Object.keys(before.checks), ...Object.keys(next)])) {
+            const [was, now] = [before.checks[key], next[key]].map((x) => checkState(x) || 'false');
+            if (was !== now) logChange.run(current.id, `checklist.${key}`, was === 'done' ? 'true' : was, now === 'done' ? 'true' : now, user);
           }
         } else if (k === 'reportInfo') {
           const [was, now] = [before.reportInfo, v].map((x) => (x == null ? null : JSON.stringify(x)));

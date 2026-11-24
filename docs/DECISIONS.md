@@ -154,7 +154,7 @@ Add a new entry only for decisions a future developer might otherwise reconsider
 - **Date:** 2026-10-20
 - **Decision:**
   - The assessment report (Security Full Assessment, or Rules of Engagement when the linked ticket is RoE) is built in the browser, because only the browser has the issues. It opens as a print-ready page, and the user picks "Save as PDF". No PDF library: the design-system fonts are woff2 only and jsPDF can't embed them.
-  - The report can be downloaded only once all 12 App testing checklist items are ticked. The "Report" deliverable can't be the gate, because it is the report itself.
+  - The report can be downloaded only once every App testing checklist item is ticked or marked N/A (14 items since 2026-11-24, see D20). The "Report" deliverable can't be the gate, because it is the report itself.
   - The issue list is the app's **unresolved** issues, the same set the seal counts. An issue is **New** if it was created between the assessment's actual start and end dates (the UberTicket dates, or the planned dates; the end defaults to today), and **Backlog** otherwise.
   - The seal comes from `sealFromCounts` in `tracker/shared/report.js`, a direct port of the team's spreadsheet formula (A = Low, B = Medium, C = High, D = Critical). `src/utils/securitySeal.ts` uses it too. A test checks that it matches the earlier matrix for every band edge.
   - The text the team writes per report (Introduction, Dashboard and Scan Results links, notes, and for RoE the testing type, testing time, scope wording and recommendations) is saved as JSON in `assessments.report_info`. It is validated on the server: whitelisted keys, length limits, and http(s) links only. Every user can edit it, as with other tracker fields (D8).
@@ -239,3 +239,11 @@ Add a new entry only for decisions a future developer might otherwise reconsider
 - **Reason:** MichaelC asked for in-app documentation so that whoever moves or takes over the app, including an AI agent, has the context. One file serves both readers and can't drift.
 - **Impact:** Any feature change updates `docs/FEATURES.md` in the same commit (CLAUDE.md read order points to it). Keep to headings, paragraphs, lists, tables, code fences, bold, italic, code and links, or extend the parser in `DocumentationPage.tsx`.
 
+### D20: Checklist is the workbook's testing categories, with N/A
+- **Date:** 2026-11-24
+- **Decision:**
+  - The App testing checklist is the 14 testing categories of the assessment workbook (Information Gathering … Privacy Notice and Data Consent; `CHECKS` in `tracker/shared/logic.js`), replacing the old 12 items.
+  - Each item can be done, **N/A (not applicable)** or blank. N/A counts as complete for App status, completion and the report gate. Stored in the `checks` JSON as `true` / `'na'` / `false`.
+  - Old data is not rewritten. `normalizeChecks` (on read and write) maps an app with all 12 legacy items ticked and no new-item data to all 14 done; partly-done apps start fresh. New items keep an explicit `false` so unticking sticks. Unknown keys and values are dropped server-side. Excel import reads the legacy B..M columns the same way.
+- **Reason:** The team's checklist now follows the assessment workbook's tabs, and some categories don't apply to every app.
+- **Impact:** Finished apps keep their status and report; one partly-done app in `dev-copy.db` resets.

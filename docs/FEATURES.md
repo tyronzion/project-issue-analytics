@@ -108,9 +108,9 @@ The "Qx Monitoring" sheet for the chosen cycle and period: applications, done, i
 
 ### Assessment List (`/assessment-tracker/assessments`)
 
-Every app in the cycle with status, priority, tester, ticket, seal, New / Old, time spent and dates. Click a row to open the **assessment editor**: dates, tester, priority, testing URL, mobile flag, the 12-item testing checklist, decommission, notes, link to App Access, and the **assessment report**.
+Every app in the cycle with status, priority, tester, ticket, seal, New / Old, time spent and dates. Click a row to open the **assessment editor**: dates, tester, priority, testing URL, mobile flag, the 14-item testing checklist (each item done or N/A), decommission, notes, link to App Access, and the **assessment report**.
 
-**Assessment report** (D12): enabled when all 12 checklist items are ticked. A dialog asks for the Dashboard and Scan Results links, introduction, notes and (for RoE) testing type, time and recommendations. It opens a preview in the PIA document style (Security Full Assessment or Rules of Engagement template), which can be saved as **PDF** or **Word (.doc)**. Issues are the app's unresolved issues, split into New (created during the assessment) and Backlog, with the seal and its wording. After the ticket resolves, the first download **freezes** the issues as of the resolution date; only admins can unfreeze.
+**Assessment report** (D12): enabled when every checklist item is ticked or marked N/A. A dialog asks for the Dashboard and Scan Results links, introduction, notes and (for RoE) testing type, time and recommendations. It opens a preview in the PIA document style (Security Full Assessment or Rules of Engagement template), which can be saved as **PDF** or **Word (.doc)**. Issues are the app's unresolved issues, split into New (created during the assessment) and Backlog, with the seal and its wording. After the ticket resolves, the first download **freezes** the issues as of the resolution date; only admins can unfreeze.
 
 ### Time Report (`/assessment-tracker/time-report`)
 
@@ -122,7 +122,7 @@ Time and output compared across periods and cycles, grouped by track (Bi-Annual 
 
 ### Checklist (`/assessment-tracker/checklist`)
 
-The workbook's checklist grid, one row per app and one column per test, ticked in place. The 12 items: Testing, Port Scanning, Directory Listing, Security Headers, Data Privacy Check, Bruteforcing, Privilege Escalation, Broken Access Control, Injection, Denial of Service, Google Dorking, Uploaded.
+The workbook's checklist grid, one row per app and one column per test category. A click cycles a box: done → N/A (not applicable; counts as complete) → blank. The 14 items: Information Gathering, Configuration, Authentication, Authorization, Session Management, Data Validation, Error Handling, Cryptography, Business Logic, Client Side, API, Dependabots, AI, Privacy Notice and Data Consent Testing. Apps that had all 12 old items ticked count as all done (D20).
 
 ### Decommissioned (`/assessment-tracker/decommissioned`)
 

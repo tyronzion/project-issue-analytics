@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { openSqlite } from './sqlite.js';
-import { matchKey } from '../shared/logic.js';
+import { matchKey, normalizeChecks } from '../shared/logic.js';
 import { ensureTargetTables } from './targets.js';
 import { ensureAccessTables } from './access.js';
 
@@ -159,7 +159,7 @@ const SYNC_FIELDS = {
 export function toApi(row) {
   const out = { id: row.id, cycleId: row.cycle_id, updatedAt: row.updated_at, updatedBy: row.updated_by };
   for (const [k, col] of Object.entries({ ...FIELDS, ...SYNC_FIELDS })) out[k] = row[col];
-  out.checks = JSON.parse(row.checks || '{}');
+  out.checks = normalizeChecks(parseJson(row.checks));
   out.reportInfo = parseJson(row.report_info);
   out.reportSnapshot = parseJson(row.report_snapshot);
   out.mobileApp = !!row.mobile_app;
@@ -176,7 +176,7 @@ function parseJson(s) {
 }
 
 export function toDb(value, key) {
-  if (key === 'checks') return JSON.stringify(value || {});
+  if (key === 'checks') return JSON.stringify(normalizeChecks(value));
   if (key === 'reportInfo') return value ? JSON.stringify(value) : null;
   if (key === 'mobileApp') return value ? 1 : 0;
   if (key === 'timeSpent' || key === 'sortOrder') return value === '' || value == null ? null : Number(value);

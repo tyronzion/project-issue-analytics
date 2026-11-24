@@ -1,21 +1,55 @@
 // Business rules ported from the "Security Full Assessment Tracker" workbook.
 // Used by both the server (import, API) and the browser (live recalculation).
 
-// The 12 checklist items counted by the "App" formula (checklist columns B..M).
+// App testing checklist (2026-11-24): one item per testing category of the assessment
+// workbook. Each value is true (done), 'na' (not applicable; counts as complete) or absent / false.
 export const CHECKS = [
-  { key: 'testing', label: 'Testing' },
-  { key: 'portScanning', label: 'Port Scanning' },
-  { key: 'directoryListing', label: 'Directory Listing' },
-  { key: 'securityHeaders', label: 'Security Headers' },
-  { key: 'dataPrivacy', label: 'Data Privacy Check' },
-  { key: 'bruteforcing', label: 'Bruteforcing' },
-  { key: 'privilegeEscalation', label: 'Privilege Escalation' },
-  { key: 'brokenAccessControl', label: 'Broken Access Control' },
-  { key: 'injection', label: 'Injection' },
-  { key: 'dos', label: 'Denial of Service' },
-  { key: 'googleDorking', label: 'Google Dorking' },
-  { key: 'uploaded', label: 'Uploaded' },
+  { key: 'informationGathering', label: 'Information Gathering' },
+  { key: 'configuration', label: 'Configuration Testing' },
+  { key: 'authentication', label: 'Authentication Testing' },
+  { key: 'authorization', label: 'Authorization Testing' },
+  { key: 'sessionManagement', label: 'Session Management Testing' },
+  { key: 'dataValidation', label: 'Data Validation Testing' },
+  { key: 'errorHandling', label: 'Error Handling Testing' },
+  { key: 'cryptography', label: 'Cryptography Testing' },
+  { key: 'businessLogic', label: 'Business Logic Testing' },
+  { key: 'clientSide', label: 'Client Side Testing' },
+  { key: 'api', label: 'API Testing' },
+  { key: 'dependabotsTesting', label: 'Dependabots Testing' },
+  { key: 'aiTesting', label: 'AI Testing' },
+  { key: 'privacyConsent', label: 'Privacy Notice and Data Consent' },
 ];
+
+// The previous 12 items (workbook checklist columns B..M). Kept only to read old data and
+// old workbooks; old ticks stay in the database untouched.
+export const LEGACY_CHECKS = [
+  'testing', 'portScanning', 'directoryListing', 'securityHeaders', 'dataPrivacy', 'bruteforcing',
+  'privilegeEscalation', 'brokenAccessControl', 'injection', 'dos', 'googleDorking', 'uploaded',
+];
+
+export const NA = 'na';
+// 'done' | 'na' | null for one checklist value.
+export const checkState = (v) => (v === NA ? 'na' : v ? 'done' : null);
+
+// Old data: an app whose 12 legacy items were all ticked (and that has no new-item data yet)
+// reads as all new items done, so its status, completion and report button don't change.
+// Partly-done legacy apps start fresh. Unknown keys and values are dropped. New items keep an
+// explicit false, so unticking a mapped app sticks.
+export function normalizeChecks(raw) {
+  const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const out = {};
+  const newKeys = new Set(CHECKS.map((c) => c.key));
+  for (const k of [...newKeys, ...LEGACY_CHECKS]) {
+    if (!Object.hasOwn(src, k)) continue;
+    const v = src[k];
+    if (v === NA) out[k] = NA;
+    else if (v === true || v === 1 || v === 'true') out[k] = true;
+    else if (newKeys.has(k)) out[k] = false;
+  }
+  const hasNew = CHECKS.some((c) => c.key in out);
+  if (!hasNew && LEGACY_CHECKS.every((k) => out[k] === true)) for (const c of CHECKS) out[c.key] = true;
+  return out;
+}
 
 export const TRACKS = {
   biannual: {
@@ -43,16 +77,21 @@ export const MAN_HOURS = { Critical: '25 - 33', High: '15 - 21', Medium: '13 - 1
 const DONE_VALUES = new Set(['Done', 'Done - N/A', 'Done - Uploaded', 'No repository']);
 export const isTaskDone = (v) => DONE_VALUES.has(v);
 
-// "App" column: IFS(count=0,"Not Started", count<=11,"In Progress", count=12,"Uploaded")
+// "App" column: none = Not Started, some = In Progress, every item done or N/A = Uploaded.
 export function appStatus(checks = {}) {
-  const n = CHECKS.filter((c) => checks[c.key]).length;
+  const n = checksDone(checks);
   if (n === 0) return 'Not Started';
   if (n < CHECKS.length) return 'In Progress';
   return 'Uploaded';
 }
 
+// Items that are done or not applicable.
 export function checksDone(checks = {}) {
-  return CHECKS.filter((c) => checks[c.key]).length;
+  return CHECKS.filter((c) => checkState(checks?.[c.key])).length;
+}
+
+export function checksNa(checks = {}) {
+  return CHECKS.filter((c) => checkState(checks?.[c.key]) === 'na').length;
 }
 
 // "Column1" / "Completion Rate": the nested-IF ladder resolves to
@@ -97,6 +136,7 @@ export function enrich(a) {
     ...a,
     app: appStatus(a.checks),
     checksDone: checksDone(a.checks),
+    checksNa: checksNa(a.checks),
     completion: pct,
     status,
     score: monitoringScore(a),

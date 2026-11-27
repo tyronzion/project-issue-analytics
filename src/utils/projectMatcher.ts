@@ -26,7 +26,8 @@ export function extractBracketTags(text: string): string[] {
   return tags;
 }
 
-const GENERIC_WRAPPER_TAGS = new Set([
+// Shared Jira projects / tags that never name an application (shown on Settings -> Formula Rules).
+export const GENERIC_WRAPPER_TAGS = new Set([
   'infosec',
   'security',
   'audit',

@@ -64,6 +64,7 @@ import { ClearDataModal } from './components/ClearDataModal';
 import { getTabFromPath, getPathForTab, getTitleForTab, ADMIN_TABS } from './utils/routes';
 import { UsersPage } from './components/UsersPage';
 import { SettingsLayout, SettingsPanel, DangerZone, isSettingsTab } from './components/SettingsPage';
+import { FormulaRulesPage } from './components/FormulaRulesPage';
 import { JiraIntegrationPage, JiraCredentials } from './components/JiraIntegrationPage';
 import { MonitorFrame, isMonitorTab } from './components/MonitorFrame';
 import AssessmentTracker from './components/tracker/AssessmentTracker.jsx';
@@ -1309,54 +1310,17 @@ export default function App() {
               />
             )}
             {activeTab === 'formulas' && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-xl font-bold text-white tracking-tight">Active Formula Rules & Logic Setup</h2>
-                <p className="text-xs text-slate-400">
-                  Review and customize calculation rules, keywords, and status definitions.
-                </p>
-              </div>
-              <button
-                onClick={() => setIsFormulasOpen(true)}
-                className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold transition shadow-sm shadow-blue-900/20"
-              >
-                Launch Formula Editor
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
-                <span className="text-xs font-semibold text-blue-400 uppercase">Found Issues Formula</span>
-                <p className="text-xs text-slate-300 font-mono">
-                  COUNT_IF("{settings.formulaConfig.columnMapping.createdColumn}" in DateRange)
-                </p>
-                <p className="text-[11px] text-slate-400">
-                  Separates keyword <code className="text-sky-300 font-bold">{settings.formulaConfig.iosKeyword}</code> and <code className="text-emerald-300 font-bold">{settings.formulaConfig.aosKeyword}</code> in the "{settings.formulaConfig.columnMapping.summaryColumn}" column.
-                </p>
-              </div>
-
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
-                <span className="text-xs font-semibold text-emerald-400 uppercase">Resolved Issues Formula</span>
-                <p className="text-xs text-slate-300 font-mono">
-                  COUNT_IF("{settings.formulaConfig.columnMapping.statusChangeColumn}" in DateRange AND Status IN DoneList)
-                </p>
-                <p className="text-[11px] text-slate-400">
-                  Done Statuses: {settings.formulaConfig.doneStatuses.join(', ')}
-                </p>
-              </div>
-
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
-                <span className="text-xs font-semibold text-amber-400 uppercase">Outstanding / Backlog Formula</span>
-                <p className="text-xs text-slate-300 font-mono">
-                  COUNT_IF(Status NOT IN DoneList AND Status NOT IN CancelledList)
-                </p>
-                <p className="text-[11px] text-slate-400">
-                  Cancelled Statuses: {settings.formulaConfig.cancelledStatuses.join(', ')}
-                </p>
-              </div>
-            </div>
-          </div>
+              <FormulaRulesPage
+                config={settings.formulaConfig}
+                dateFilter={settings.dateFilter}
+                targetCount={settings.customProjectList?.length || 0}
+                targetOnly={settings.useCustomProjectListOnly}
+                aliasCount={settings.projectAliases?.length || 0}
+                deletedCount={settings.deletedProjects?.length || 0}
+                jiraFields={loadJiraIntegrationProfile()}
+                lastSyncedAt={lastJiraSyncAt}
+                onOpenEditor={() => setIsFormulasOpen(true)}
+              />
             )}
             {activeTab === 'settings-targets' && (
               <SettingsPanel

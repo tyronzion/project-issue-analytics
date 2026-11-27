@@ -26,6 +26,14 @@ function createEmptySeverityBreakdown(): SeverityBreakdown {
   };
 }
 
+// Severity / priority values (lower-case) that map to each level. Shown on Settings -> Formula Rules.
+export const SEVERITY_ALIASES: Record<SeverityLevel, string[]> = {
+  critical: ['critical', 'sev1', 's1', 'p0', 'blocker', 'urgent'],
+  high: ['high', 'sev2', 's2', 'p1', 'major'],
+  medium: ['medium', 'med', 'moderate', 'sev3', 's3', 'p2', 'normal'],
+  low: ['low', 'minor', 'trivial', 'sev4', 's4', 'p3', 'p4'],
+};
+
 export function getNormalizedSeverity(issue: IssueRecord): SeverityLevel | undefined {
   const rawSeverity = String(
     issue.severity ||
@@ -40,17 +48,8 @@ export function getNormalizedSeverity(issue: IssueRecord): SeverityLevel | undef
 
   if (!rawSeverity) return undefined;
 
-  if (['critical', 'sev1', 's1', 'p0', 'blocker', 'urgent'].includes(rawSeverity)) {
-    return 'critical';
-  }
-  if (['high', 'sev2', 's2', 'p1', 'major'].includes(rawSeverity)) {
-    return 'high';
-  }
-  if (['medium', 'med', 'moderate', 'sev3', 's3', 'p2', 'normal'].includes(rawSeverity)) {
-    return 'medium';
-  }
-  if (['low', 'minor', 'trivial', 'sev4', 's4', 'p3', 'p4'].includes(rawSeverity)) {
-    return 'low';
+  for (const level of ['critical', 'high', 'medium', 'low'] as SeverityLevel[]) {
+    if (SEVERITY_ALIASES[level].includes(rawSeverity)) return level;
   }
 
   return undefined;

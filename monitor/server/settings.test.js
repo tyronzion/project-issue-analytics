@@ -38,3 +38,20 @@ test('standalone (no app login): allowed from this machine', async () => {
     assert.equal((await post(base)).status, 200);
   } finally { close(); }
 });
+
+test('GET /api/config returns the rule settings and never the token', async () => {
+  const { base, close } = await serve({});
+  try {
+    await post(base);
+    const res = await fetch(`${base}/api/config`);
+    assert.equal(res.status, 200);
+    const text = await res.text();
+    assert.ok(!text.includes('abc.def.ghi'));
+    const c = JSON.parse(text);
+    assert.equal(c.dpsa.mttrDays, 3);
+    assert.deepEqual(c.slaDays, { low: 5, medium: 10, high: 15, critical: 20 });
+    assert.deepEqual(c.assessments.map((a) => a.templateId), [1080829, 72913]);
+    assert.equal(c.pia.templateId, 379488);
+    assert.equal(c.business.holidays, undefined);
+  } finally { close(); }
+});

@@ -6,7 +6,7 @@ import { makeCalendar } from './businessTime.js';
 import { fetchTemplateTickets, fetchTemplatePolicies, fetchPolicy, fetchActivitySummary, mapLimit, AuthError } from './uberticket.js';
 import { normalizeTicket } from './metrics.js';
 import { normalizeFull, FULL_FIELDS, ROE_FIELDS } from './fullAssessment.js';
-import { normalizePolicy } from './piaPolicy.js';
+import { normalizePolicy, PIA_FIELDS } from './piaPolicy.js';
 import { demoTickets, demoFullTickets, demoRoeTickets, demoPiaPolicies, demoPiaPolicyDetail } from './demoData.js';
 import { phHolidayList, phHolidayYears } from './phHolidays.js';
 import { makeTokenStore, tokenExpiry } from './tokenStore.js';
@@ -281,6 +281,20 @@ export async function createMonitor({ root, env = process.env, envFile = path.jo
   });
   // Which page path maps to which monitor (used by the shared assessment page).
   app.get('/api/monitors', (_req, res) => res.json(config.assessments.map(({ key, page, aliases, short }) => ({ key, paths: [page, ...aliases], short }))));
+  // The settings behind every UberTicket rule (templates, form fields, SLAs, business calendar), for Settings ->
+  // Formula Rules. Read-only, no token or ticket data.
+  app.get('/api/config', (_req, res) => res.json({
+    api: config.api,
+    demo: config.demo,
+    refreshMinutes: config.refreshMs / 60_000,
+    maxPages: config.maxPages,
+    includeArchived: config.includeArchived,
+    dpsa: { templates: config.templates, lookbackDays: config.lookbackDays, mttrDays: config.targets.mttrDays },
+    assessments: config.assessments.map(({ key, title, short, templateId, lookbackDays, fields }) => ({ key, title, short, templateId, lookbackDays, fields })),
+    pia: { ...config.pia, fields: PIA_FIELDS },
+    slaDays: config.slaDays,
+    business: { ...config.business, holidays: undefined, holidayCount: config.business.holidays.length, hoursPerDay: calendar.hoursPerDay },
+  }));
 
   app.get('/api/dpsa', (_req, res) => {
     const now = Date.now();

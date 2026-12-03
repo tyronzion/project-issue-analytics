@@ -100,21 +100,21 @@ Security Full Assessment tickets (template 1080829). Resolve SLA by priority: **
 
 Replaces the SharePoint "Security Full Assessment Tracker" workbook (Bi-Annual and Quarterly tracks, Checklist → Full assessment → Monitoring). One row per app per period, in SQLite. Scoring rules are ported from the workbook formulas (`tracker/shared/logic.js`).
 
-**UberTicket sync** runs after every monitor refresh (D3): UberTicket wins. Open ticket = In Progress, resolved = Done; tester = assignee (frozen once resolved); actual start / end = submitted / resolved dates; Time Spent comes from the ticket; Priority comes from the ticket's Size (Small = Low, Medium, Large = High, Critical), or its UberTicket priority when Size is empty; the seal is captured on resolution. Products are matched by name (ignoring case, punctuation and a leading "Cloudstaff"); others are linked by hand on **UberTicket Sync**. A Rules of Engagement ticket marks an app **New**, a Full Assessment ticket **Old**. Target Project List apps missing from this year get a Not Started row automatically (D11).
+**UberTicket sync** runs after every monitor refresh (D3): UberTicket wins. Open ticket = In Progress, resolved = Done; tester = assignee (frozen once resolved); actual start / end = submitted / resolved dates; Time Spent comes from the ticket; Size comes from the ticket's Size field (Small / Medium / Large / Critical; Low = Small, High = Large), and an empty Size keeps the tracker value; the seal is captured on resolution. Products are matched by name (ignoring case, punctuation and a leading "Cloudstaff"); others are linked by hand on **UberTicket Sync**. A Rules of Engagement ticket marks an app **New**, a Full Assessment ticket **Old**. Target Project List apps missing from this year get a Not Started row automatically (D11).
 
 ### Monitoring (`/assessment-tracker`)
 
-The "Qx Monitoring" sheet for the chosen cycle and period: applications, done, in progress, not started, current points vs goal, goal points per month, progress by severity, time spent by priority, and a check against the Target Project List.
+The "Qx Monitoring" sheet for the chosen cycle and period: applications, done, in progress, not started, current points vs goal, goal points per month, progress by size, time spent by size, and a check against the Target Project List.
 
 ### Assessment List (`/assessment-tracker/assessments`)
 
-Every app in the cycle with status, priority, tester, ticket, seal, New / Old, time spent and dates. Click a row to open the **assessment editor**: dates, tester, priority, testing URL, mobile flag, the 14-item testing checklist (each item done or N/A), decommission, notes, link to App Access, and the **assessment report**.
+Every app in the cycle with status, size, tester, ticket, seal, New / Old, time spent and dates. Click a row to open the **assessment editor**: dates, tester, size, testing URL, mobile flag, the 14-item testing checklist (each item done or N/A), decommission, notes, link to App Access, and the **assessment report**.
 
 **Assessment report** (D12): enabled when every checklist item is ticked or marked N/A. A dialog asks for the Dashboard and Scan Results links, introduction, notes and (for RoE) testing type, time and recommendations. It opens a preview in the PIA document style (Security Full Assessment or Rules of Engagement template), which can be saved as **PDF** or **Word (.doc)**. Issues are the app's unresolved issues, split into New (created during the assessment) and Backlog, with the seal and its wording. After the ticket resolves, the first download **freezes** the issues as of the resolution date; only admins can unfreeze.
 
 ### Time Report (`/assessment-tracker/time-report`)
 
-Time spent per assessment: a plain-language headline, by application size (= priority) against the man-hours estimate, by security tester, and per app, with filters and CSV export.
+Time spent per assessment: a plain-language headline, by application size against the man-hours estimate, by security tester, and per app, with filters and CSV export.
 
 ### Period Comparison (`/assessment-tracker/period-comparison`)
 

@@ -14,7 +14,8 @@ export const SEAL_STYLE = {
 };
 
 // Severity accents: same as the Severity Scorecard.
-export const SEVERITY_ACCENT = { Critical: '#b91c1c', High: '#ea580c', Medium: '#ca8a04', Low: '#2563eb' };
+// Sizes share the severity colours: Large = High, Small = Low.
+export const SEVERITY_ACCENT = { Critical: '#b91c1c', High: '#ea580c', Large: '#ea580c', Medium: '#ca8a04', Low: '#2563eb', Small: '#2563eb' };
 
 export function StatusPill({ value, small }) {
   if (!value) return <span className="at-soft">—</span>;
@@ -42,7 +43,7 @@ export function SealBadge({ value, auto }) {
   );
 }
 
-export function PriorityTag({ value }) {
+export function SizeTag({ value }) {
   if (!value) return <span className="at-soft">—</span>;
   const c = SEVERITY_ACCENT[value] || '#486188';
   return <span className="at-tag" style={{ color: c, borderColor: `${c}55`, background: `${c}0d` }}>{value}</span>;

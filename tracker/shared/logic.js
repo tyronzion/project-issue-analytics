@@ -62,17 +62,18 @@ export const TRACKS = {
   },
 };
 
-export const PRIORITIES = ['Critical', 'High', 'Medium', 'Low'];
+// Application size (stored in the `priority` column; set from the UberTicket ticket's Size field).
+export const SIZES = ['Critical', 'Large', 'Medium', 'Small'];
 export const TASK_STATUSES = ['Not Started', 'In Progress', 'Done', 'Done - N/A', 'Done - Uploaded', 'No repository'];
 export const SEALS = ['Secure', 'Defended', 'Protected', 'Vulnerable', 'Exposed', 'Compromised'];
 export const ACTIVE_VALUES = ['Active', 'Decommissioned'];
 export const CLASSIFICATIONS = ['Old', 'New'];
 export const QUARTERS = ['Q1', 'Q2', 'Q3', 'Q4'];
 
-// Monitoring sheet: points earned per finished app, by severity.
-export const POINTS = { Critical: 4, High: 3, Medium: 2, Low: 1 };
+// Monitoring sheet: points earned per finished app, by size.
+export const POINTS = { Critical: 4, Large: 3, Medium: 2, Small: 1 };
 // Monitoring sheet: "Man Hours" column.
-export const MAN_HOURS = { Critical: '25 - 33', High: '15 - 21', Medium: '13 - 17', Low: '5 - 10' };
+export const MAN_HOURS = { Critical: '25 - 33', Large: '15 - 21', Medium: '13 - 17', Small: '5 - 10' };
 
 const DONE_VALUES = new Set(['Done', 'Done - N/A', 'Done - Uploaded', 'No repository']);
 export const isTaskDone = (v) => DONE_VALUES.has(v);
@@ -122,7 +123,7 @@ export function overallStatus(a) {
   return 'Done';
 }
 
-// Monitoring "Score": points for the severity when Done, else 0.
+// Monitoring "Score": points for the size when Done, else 0.
 export function monitoringScore(a) {
   return overallStatus(a) === 'Done' ? POINTS[a.priority] || 0 : 0;
 }
@@ -175,22 +176,22 @@ export function timeStats(rows) {
   };
 }
 
-// Time stats per priority (only priorities that have apps) plus an overall row.
-export function timeByPriority(rows) {
-  const byPriority = PRIORITIES.map((p) => ({ priority: p, manHours: MAN_HOURS[p], ...timeStats(rows.filter((r) => r.priority === p)) }))
+// Time stats per size (only sizes that have apps) plus an overall row.
+export function timeBySize(rows) {
+  const bySize = SIZES.map((p) => ({ size: p, manHours: MAN_HOURS[p], ...timeStats(rows.filter((r) => r.priority === p)) }))
     .filter((x) => x.apps > 0);
-  return { byPriority, overall: timeStats(rows) };
+  return { bySize, overall: timeStats(rows) };
 }
 
-// The workbook's man-hours estimate for a priority, in minutes: [low, high], or null.
-export function estimateMinutes(priority) {
-  const m = String(MAN_HOURS[priority] || '').match(/(\d+)\s*-\s*(\d+)/);
+// The workbook's man-hours estimate for a size, in minutes: [low, high], or null.
+export function estimateMinutes(size) {
+  const m = String(MAN_HOURS[size] || '').match(/(\d+)\s*-\s*(\d+)/);
   return m ? [Number(m[1]) * 60, Number(m[2]) * 60] : null;
 }
 
 // Time spent compared with that estimate: 'over' | 'within' | 'under', or null when unknown.
-export function vsEstimate(minutes, priority) {
-  const est = estimateMinutes(priority);
+export function vsEstimate(minutes, size) {
+  const est = estimateMinutes(size);
   if (!est || !(Number(minutes) > 0)) return null;
   return minutes > est[1] ? 'over' : minutes < est[0] ? 'under' : 'within';
 }
@@ -210,7 +211,7 @@ export function timeByGroup(rows, keyOf) {
 // Everything the Monitoring sheet's summary block shows, for one set of apps.
 export function monitoringSummary(rows) {
   const enriched = rows.map((r) => (r.status ? r : enrich(r)));
-  const bySeverity = PRIORITIES.map((sev) => {
+  const bySeverity = SIZES.map((sev) => {
     const list = enriched.filter((r) => r.priority === sev);
     const done = list.filter((r) => r.status === 'Done').length;
     const inProgress = list.filter((r) => r.status === 'In Progress').length;
@@ -254,12 +255,13 @@ export function monitoringSummary(rows) {
   };
 }
 
-// UberTicket priority names that differ from the tracker's ("Normal" is Medium, as in the monitor's SLA map).
-const PRIORITY_ALIASES = { normal: 'Medium', urgent: 'Critical' };
+// Size names: Small / Medium / Large / Critical, as on UberTicket's Size field. The old priority names
+// (workbook / earlier tracker values) map onto them: Low = Small, High = Large, Normal = Medium, Urgent = Critical.
+export const SIZE_ALIASES = { low: 'Small', high: 'Large', normal: 'Medium', urgent: 'Critical' };
 
-export function normalizePriority(v) {
+export function normalizeSize(v) {
   const s = String(v || '').trim().toLowerCase();
-  return PRIORITIES.find((p) => p.toLowerCase() === s) || PRIORITY_ALIASES[s] || '';
+  return SIZES.find((p) => p.toLowerCase() === s) || SIZE_ALIASES[s] || '';
 }
 
 export function normalizeSeal(v) {

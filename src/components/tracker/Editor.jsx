@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { X, Trash2, History, Archive, ArchiveRestore, Ticket, Lock, AlertTriangle, FileDown, KeyRound } from 'lucide-react';
-import { CHECKS, NA, checkState, PRIORITIES, TASK_STATUSES, SEALS, QUARTERS, CLASSIFICATIONS, enrich, isDecommissioned, matchKey } from '../../../tracker/shared/logic.js';
+import { CHECKS, NA, checkState, SIZES, TASK_STATUSES, SEALS, QUARTERS, CLASSIFICATIONS, enrich, isDecommissioned, matchKey } from '../../../tracker/shared/logic.js';
 import { api } from './api.js';
 import { StatusPill, Progress, SealBadge, fmtDate, fmtMinutes, cx } from './ui.jsx';
 import ReportDialog from './report/ReportDialog.jsx';
@@ -191,7 +191,7 @@ export default function Editor({ row, periods, testers, onClose, onSaved, onDele
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Project"><input value={draft.project} onChange={(e) => set('project')(e.target.value)} className="at-input w-full" /></Field>
               <Field label="Period"><Choice value={draft.period} onChange={set('period')} options={periods} /></Field>
-              <Field label="Priority"><Choice value={draft.priority} onChange={set('priority')} options={PRIORITIES} /></Field>
+              <Field label="Size"><Choice value={draft.priority} onChange={set('priority')} options={SIZES} /></Field>
               <Field label="Quarter"><Choice value={draft.quarter} onChange={set('quarter')} options={QUARTERS} blank="—" /></Field>
               <Field label="Classification" locked={linked}><Choice value={draft.classification} onChange={set('classification')} options={CLASSIFICATIONS} blank="—" disabled={linked} /></Field>
               <Field label="Security tester" locked={linked}>

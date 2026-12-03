@@ -1,5 +1,5 @@
 import XLSX from 'xlsx';
-import { CHECKS, LEGACY_CHECKS, TRACKS, enrich, normalizeChecks, normalizePriority, normalizeSeal } from '../shared/logic.js';
+import { CHECKS, LEGACY_CHECKS, TRACKS, enrich, normalizeChecks, normalizeSize, normalizeSeal } from '../shared/logic.js';
 
 // Full-assessment sheets the importer recognises, e.g. "2026 Bi Annual Full assessment".
 const SHEET_PATTERNS = [
@@ -14,7 +14,7 @@ const HEADERS = {
   classification: /^classification$/,
   repositories: /^repositor/,
   testingUrl: /^testing url$/,
-  priority: /^priority$/,
+  priority: /^(priority|size)$/,
   baAssigned: /^ba assigned$/,
   securityTester: /^security tester$/,
   coTester: /^co-?tester$/,
@@ -74,7 +74,7 @@ function parseSheet(wb, sheetName, track) {
     const h = norm(ws[XLSX.utils.encode_cell({ r: 0, c })]?.v).toLowerCase();
     for (const [key, re] of Object.entries(HEADERS)) if (col[key] === undefined && re.test(h)) col[key] = c;
   }
-  if (col.project === undefined || col.priority === undefined) throw new Error(`"${sheetName}": missing Project/Priority headers`);
+  if (col.project === undefined || col.priority === undefined) throw new Error(`"${sheetName}": missing Project/Priority (or Size) headers`);
 
   const cell = (r, key) => (col[key] === undefined ? undefined : ws[XLSX.utils.encode_cell({ r, c: col[key] })]);
   const val = (r, key) => norm(cell(r, key)?.w ?? cell(r, key)?.v);
@@ -108,7 +108,7 @@ function parseSheet(wb, sheetName, track) {
       classification: val(r, 'classification') || null,
       repositories: String(cell(r, 'repositories')?.v ?? '').replace(/\r/g, '').trim() || null,
       testingUrl: String(cell(r, 'testingUrl')?.v ?? '').replace(/\r/g, '').trim() || null,
-      priority: normalizePriority(priority) || priority,
+      priority: normalizeSize(priority) || priority,
       baAssigned: val(r, 'baAssigned') || null,
       securityTester: val(r, 'securityTester') || null,
       coTester: val(r, 'coTester') || null,

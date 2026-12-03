@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHECKS, LEGACY_CHECKS, NA, normalizeChecks, checksDone, checksNa, appStatus, completion, overallStatus, monitoringScore, monitoringSummary, timeStats, timeByPriority, timeByGroup, estimateMinutes, vsEstimate } from '../shared/logic.js';
+import { CHECKS, LEGACY_CHECKS, NA, normalizeChecks, checksDone, checksNa, appStatus, completion, overallStatus, monitoringScore, monitoringSummary, timeStats, timeBySize, timeByGroup, estimateMinutes, vsEstimate } from '../shared/logic.js';
 
 const all = Object.fromEntries(CHECKS.map((c) => [c.key, true]));
-const app = (over) => ({ checks: {}, dependabots: 'Not Started', codeReview: 'Not Started', report: 'Not Started', priority: 'High', ...over });
+const app = (over) => ({ checks: {}, dependabots: 'Not Started', codeReview: 'Not Started', report: 'Not Started', priority: 'Large', ...over });
 
 test('App status follows the 14 checklist items', () => {
   assert.equal(CHECKS.length, 14);
@@ -32,7 +32,7 @@ test('status and monitoring score', () => {
 
 test('monitoring summary totals', () => {
   const done = app({ checks: all, dependabots: 'Done', codeReview: 'Done', report: 'Done', seal: 'Secure' });
-  const s = monitoringSummary([done, app({ priority: 'Low' }), { ...done, priority: 'Medium' }]);
+  const s = monitoringSummary([done, app({ priority: 'Small' }), { ...done, priority: 'Medium' }]);
   assert.equal(s.goalPoints, 3 + 1 + 2);
   assert.equal(s.currentPoints, 5);
   assert.equal(s.done, 2);
@@ -41,16 +41,16 @@ test('monitoring summary totals', () => {
 
 test('time spent: range ignores apps with no time recorded', () => {
   const rows = [
-    { priority: 'High', timeSpent: 360 },
-    { priority: 'High', timeSpent: 2600 },
-    { priority: 'High', timeSpent: null },
-    { priority: 'Low', timeSpent: 0 },
+    { priority: 'Large', timeSpent: 360 },
+    { priority: 'Large', timeSpent: 2600 },
+    { priority: 'Large', timeSpent: null },
+    { priority: 'Small', timeSpent: 0 },
   ];
   assert.deepEqual(timeStats(rows.slice(0, 3)), { apps: 3, recorded: 2, min: 360, max: 2600, avg: 1480, total: 2960 });
-  const t = timeByPriority(rows);
-  assert.deepEqual(t.byPriority.map((x) => x.priority), ['High', 'Low']);
-  assert.equal(t.byPriority[1].recorded, 0);
-  assert.equal(t.byPriority[1].min, null);
+  const t = timeBySize(rows);
+  assert.deepEqual(t.bySize.map((x) => x.size), ['Large', 'Small']);
+  assert.equal(t.bySize[1].recorded, 0);
+  assert.equal(t.bySize[1].min, null);
   assert.equal(t.overall.recorded, 2);
   assert.equal(t.overall.total, 2960);
 });
@@ -69,12 +69,12 @@ test('time spent per group: most total time first, blank key kept', () => {
 });
 
 test('time spent vs the man-hours estimate', () => {
-  assert.deepEqual(estimateMinutes('High'), [900, 1260]); // 15 - 21 h
+  assert.deepEqual(estimateMinutes('Large'), [900, 1260]); // 15 - 21 h
   assert.equal(estimateMinutes('Unknown'), null);
-  assert.equal(vsEstimate(1300, 'High'), 'over');
-  assert.equal(vsEstimate(1260, 'High'), 'within');
-  assert.equal(vsEstimate(899, 'High'), 'under');
-  assert.equal(vsEstimate(null, 'High'), null);
+  assert.equal(vsEstimate(1300, 'Large'), 'over');
+  assert.equal(vsEstimate(1260, 'Large'), 'within');
+  assert.equal(vsEstimate(899, 'Large'), 'under');
+  assert.equal(vsEstimate(null, 'Large'), null);
 });
 
 test('N/A items count as complete', () => {

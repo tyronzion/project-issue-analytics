@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Archive, ArchiveRestore } from 'lucide-react';
 import { FilterSearch } from '../FilterChips';
-import { StatusPill, PriorityTag, SealBadge, fmtDate } from './ui.jsx';
+import { StatusPill, SizeTag, SealBadge, fmtDate } from './ui.jsx';
 
 // Apps retired from the cycle: excluded from Monitoring, Full Assessment and Checklist.
 export default function Decommissioned({ rows, onOpen, onRestore }) {
@@ -29,7 +29,7 @@ export default function Decommissioned({ rows, onOpen, onRestore }) {
               <tr>
                 <th>Project</th>
                 <th>Period</th>
-                <th>Priority</th>
+                <th>Size</th>
                 <th>Tester</th>
                 <th>Last status</th>
                 <th>Seal</th>
@@ -43,7 +43,7 @@ export default function Decommissioned({ rows, onOpen, onRestore }) {
                 <tr key={r.id} onClick={() => onOpen(r)} className="at-row">
                   <td className="font-semibold">{r.project}</td>
                   <td className="whitespace-nowrap at-muted">{r.period}</td>
-                  <td><PriorityTag value={r.priority} /></td>
+                  <td><SizeTag value={r.priority} /></td>
                   <td className="whitespace-nowrap">{r.securityTester}</td>
                   <td><StatusPill value={r.status} small /></td>
                   <td><SealBadge value={r.seal} /></td>

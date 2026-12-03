@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Plus, ExternalLink, AlertTriangle, CircleDot, UserRound, Tag } from 'lucide-react';
 import { FilterSelect, FilterSearch } from '../FilterChips';
-import { PRIORITIES, CHECKS, CLASSIFICATIONS } from '../../../tracker/shared/logic.js';
-import { StatusPill, SealBadge, PriorityTag, ClassificationTag, TicketLink, Progress, fmtDate, fmtMinutes } from './ui.jsx';
+import { SIZES, CHECKS, CLASSIFICATIONS } from '../../../tracker/shared/logic.js';
+import { StatusPill, SealBadge, SizeTag, ClassificationTag, TicketLink, Progress, fmtDate, fmtMinutes } from './ui.jsx';
 
 export function useFilters(rows) {
   const [f, setF] = useState({ q: '', status: '', priority: '', tester: '', classification: '' });
@@ -23,7 +23,7 @@ export function useFilters(rows) {
     <div className="cs-filter-row">
       <FilterSearch value={f.q} onChange={set('q')} placeholder="Search project, URL, BA, UB-…" />
       <FilterSelect icon={CircleDot} label="Status" value={f.status} onChange={set('status')} allLabel="All" options={['Done', 'In Progress', 'Not Started']} />
-      <FilterSelect icon={AlertTriangle} label="Priority" value={f.priority} onChange={set('priority')} allLabel="All" options={PRIORITIES} />
+      <FilterSelect icon={AlertTriangle} label="Size" value={f.priority} onChange={set('priority')} allLabel="All" options={SIZES} />
       <FilterSelect icon={UserRound} label="Tester" value={f.tester} onChange={set('tester')} allLabel="All" options={testers} />
       <FilterSelect icon={Tag} label="New / Old" value={f.classification} onChange={set('classification')} allLabel="All" options={CLASSIFICATIONS} />
     </div>
@@ -52,7 +52,7 @@ export default function Assessments({ rows, period, onOpen, onAdd }) {
               <th>Project</th>
               <th title="Rules of Engagement ticket = New app, Security Full Assessment ticket = Old app">New / Old</th>
               <th>Qtr</th>
-              <th>Priority</th>
+              <th>Size</th>
               <th>Tester</th>
               <th>BA</th>
               <th>App</th>
@@ -83,7 +83,7 @@ export default function Assessments({ rows, period, onOpen, onAdd }) {
                 </td>
                 <td><ClassificationTag value={r.classification} /></td>
                 <td className="at-muted">{r.quarter}</td>
-                <td><PriorityTag value={r.priority} /></td>
+                <td><SizeTag value={r.priority} /></td>
                 <td className="whitespace-nowrap">{r.securityTester}</td>
                 <td className="whitespace-nowrap at-muted">{r.baAssigned}</td>
                 <td>

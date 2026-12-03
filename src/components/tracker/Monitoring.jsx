@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import { AlertTriangle, CircleDot } from 'lucide-react';
 import { FilterSelect } from '../FilterChips';
 import { monitoringSummary, SEALS } from '../../../tracker/shared/logic.js';
-import { TimeByPriorityTable } from './TimeReport.jsx';
-import { StatusPill, SealBadge, PriorityTag, TicketLink, SEAL_STYLE, SEVERITY_ACCENT, fmtDate, fmtMinutes, pct } from './ui.jsx';
+import { TimeBySizeTable } from './TimeReport.jsx';
+import { StatusPill, SealBadge, SizeTag, TicketLink, SEAL_STYLE, SEVERITY_ACCENT, fmtDate, fmtMinutes, pct } from './ui.jsx';
 
 const SEGMENTS = [
   { key: 'done', label: 'Done', color: 'var(--at-good)' },
@@ -55,11 +55,11 @@ export default function Monitoring({ rows, period, onOpen }) {
         <Kpi label="Goal Points / Month" hint={`Time spent ${fmtMinutes(s.timeSpent) || '0h'}`}>{s.goalPointsPerMonth.toFixed(1)}</Kpi>
       </section>
 
-      <section className="severity-scorecard" aria-label="Progress by severity">
+      <section className="severity-scorecard" aria-label="Progress by size">
         <header className="severity-scorecard-header">
           <div>
-            <h3>Severity Scorecard</h3>
-            <p>Points per finished app: Critical 4 · High 3 · Medium 2 · Low 1. Status comes from UberTicket when a ticket is linked.</p>
+            <h3>Size Scorecard</h3>
+            <p>Points per finished app: Critical 4 · Large 3 · Medium 2 · Small 1. Status comes from UberTicket when a ticket is linked.</p>
             <div className="mt-2 flex flex-wrap gap-3 text-[11px] at-muted">
               {SEGMENTS.map((x) => (
                 <span key={x.key} className="inline-flex items-center gap-1.5">
@@ -116,15 +116,15 @@ export default function Monitoring({ rows, period, onOpen }) {
         </div>
       </section>
 
-      <section className="cs-table-shell overflow-hidden" aria-label="Time spent by priority">
+      <section className="cs-table-shell overflow-hidden" aria-label="Time spent by size">
         <div className="p-3" style={{ borderBottom: '1px solid var(--cs-border)' }}>
-          <h2 className="text-base font-bold">Time Spent by Priority</h2>
+          <h2 className="text-base font-bold">Time Spent by Size</h2>
           <p className="text-xs at-muted">
             Actual hours per application in {period}, from the UberTicket time spent or the editor. Apps with no time recorded are left out of the range. More breakdowns are on Time Report.
           </p>
         </div>
         <div className="overflow-x-auto">
-          <TimeByPriorityTable rows={scope} />
+          <TimeBySizeTable rows={scope} />
         </div>
       </section>
 
@@ -133,7 +133,7 @@ export default function Monitoring({ rows, period, onOpen }) {
           <h2 className="mr-auto text-base font-bold">
             Applications <span className="text-xs font-medium at-muted">({list.length} listed)</span>
           </h2>
-          <FilterSelect icon={AlertTriangle} label="Severity" value={sevFilter} onChange={setSevFilter} allLabel="All" options={s.bySeverity.map((x) => x.severity)} />
+          <FilterSelect icon={AlertTriangle} label="Size" value={sevFilter} onChange={setSevFilter} allLabel="All" options={s.bySeverity.map((x) => x.severity)} />
           <FilterSelect icon={CircleDot} label="Status" value={statusFilter} onChange={setStatusFilter} allLabel="All" options={['Done', 'In Progress', 'Not Started']} />
         </div>
         <div className="overflow-x-auto">
@@ -142,7 +142,7 @@ export default function Monitoring({ rows, period, onOpen }) {
               <tr>
                 <th>#</th>
                 <th>Project</th>
-                <th>Severity</th>
+                <th>Size</th>
                 <th>Status</th>
                 <th>UberTicket</th>
                 <th className="text-right">Score</th>
@@ -157,7 +157,7 @@ export default function Monitoring({ rows, period, onOpen }) {
                 <tr key={r.id} onClick={() => onOpen(r)} className="at-row">
                   <td className="tabular-nums at-soft">{i + 1}</td>
                   <td className="font-semibold">{r.project}</td>
-                  <td><PriorityTag value={r.priority} /></td>
+                  <td><SizeTag value={r.priority} /></td>
                   <td><StatusPill value={r.status} /></td>
                   <td><TicketLink row={r} /></td>
                   <td className="tabular-nums text-right font-bold">{r.score}</td>

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Download, AlertTriangle, CheckCircle2, ArrowDown, ArrowUp, BarChart3 } from 'lucide-react';
 import { FilterSelect } from '../FilterChips';
-import { PRIORITIES, MAN_HOURS, enrich, isDecommissioned, timeStats, timeByPriority, timeByGroup, estimateMinutes, vsEstimate } from '../../../tracker/shared/logic.js';
+import { SIZES, MAN_HOURS, enrich, isDecommissioned, timeStats, timeBySize, timeByGroup, estimateMinutes, vsEstimate } from '../../../tracker/shared/logic.js';
 import { api } from './api.js';
 import { useFilters } from './Assessments.jsx';
-import { PriorityTag, StatusPill, TicketLink, SEVERITY_ACCENT, fmtMinutes } from './ui.jsx';
+import { SizeTag, StatusPill, TicketLink, SEVERITY_ACCENT, fmtMinutes } from './ui.jsx';
 
 const range = (x) => (!x.recorded ? '—' : x.min === x.max ? fmtMinutes(x.min) : `${fmtMinutes(x.min)} – ${fmtMinutes(x.max)}`);
 // Headline numbers: whole hours from 10h up ("596h"), exact below ("4h 30m").
@@ -25,7 +25,7 @@ function Section({ title, hint, actions, children }) {
   );
 }
 
-// Apps with time / range / average / total for a list of groups (priority, tester, …).
+// Apps with time / range / average / total for a list of groups (size, tester, …).
 export function TimeStatsTable({ groups, overall, label, renderKey, manHours }) {
   return (
     <table className="cs-data-table">
@@ -65,24 +65,24 @@ export function TimeStatsTable({ groups, overall, label, renderKey, manHours }) 
   );
 }
 
-export function TimeByPriorityTable({ rows }) {
-  const t = useMemo(() => timeByPriority(rows), [rows]);
+export function TimeBySizeTable({ rows }) {
+  const t = useMemo(() => timeBySize(rows), [rows]);
   return (
     <TimeStatsTable
-      groups={t.byPriority.map((x) => ({ ...x, key: x.priority }))}
+      groups={t.bySize.map((x) => ({ ...x, key: x.size }))}
       overall={t.overall}
-      label="Priority"
-      renderKey={(x) => <PriorityTag value={x.priority} />}
+      label="Size"
+      renderKey={(x) => <SizeTag value={x.size} />}
       manHours
     />
   );
 }
 
 // "Above / Within / Below estimate" with an icon, never colour alone.
-function EstimateBadge({ minutes, priority }) {
-  const v = vsEstimate(minutes, priority);
+function EstimateBadge({ minutes, size }) {
+  const v = vsEstimate(minutes, size);
   if (!v) return null;
-  const est = MAN_HOURS[priority];
+  const est = MAN_HOURS[size];
   if (v === 'over') return <span className="at-badge at-badge--over" title={`Estimate ${est} h`}><AlertTriangle className="w-3 h-3" aria-hidden />Above estimate</span>;
   if (v === 'within') return <span className="at-badge at-badge--within" title={`Estimate ${est} h`}><CheckCircle2 className="w-3 h-3" aria-hidden />Within estimate</span>;
   return <span className="at-badge at-badge--under" title={`Estimate ${est} h`}><ArrowDown className="w-3 h-3" aria-hidden />Below estimate</span>;
@@ -102,14 +102,14 @@ function Kpi({ label, hint, children }) {
 
 // One card per size: typical time, the shortest–longest strip with the estimate band, and a verdict.
 function SizeCard({ x, scaleMax }) {
-  const est = estimateMinutes(x.priority);
+  const est = estimateMinutes(x.size);
   const pos = (m) => `${Math.min(100, (m / scaleMax) * 100)}%`;
-  const accent = SEVERITY_ACCENT[x.priority];
+  const accent = SEVERITY_ACCENT[x.size];
   return (
     <article className="at-size-card" style={{ '--size-accent': accent }}>
       <div className="flex items-center justify-between gap-2">
-        <PriorityTag value={x.priority} />
-        {x.recorded > 0 && <EstimateBadge minutes={x.avg} priority={x.priority} />}
+        <SizeTag value={x.size} />
+        {x.recorded > 0 && <EstimateBadge minutes={x.avg} size={x.size} />}
       </div>
       {x.recorded ? (
         <>
@@ -118,8 +118,8 @@ function SizeCard({ x, scaleMax }) {
           <div
             className="at-strip"
             role="img"
-            aria-label={`Shortest ${fmtMinutes(x.min)}, average ${fmtMinutes(x.avg)}, longest ${fmtMinutes(x.max)}${est ? `, estimate ${MAN_HOURS[x.priority]} h` : ''}`}
-            title={`Shortest ${fmtMinutes(x.min)} · average ${fmtMinutes(x.avg)} · longest ${fmtMinutes(x.max)}${est ? ` · estimate ${MAN_HOURS[x.priority]} h` : ''}`}
+            aria-label={`Shortest ${fmtMinutes(x.min)}, average ${fmtMinutes(x.avg)}, longest ${fmtMinutes(x.max)}${est ? `, estimate ${MAN_HOURS[x.size]} h` : ''}`}
+            title={`Shortest ${fmtMinutes(x.min)} · average ${fmtMinutes(x.avg)} · longest ${fmtMinutes(x.max)}${est ? ` · estimate ${MAN_HOURS[x.size]} h` : ''}`}
           >
             {est && <div className="at-strip-est" style={{ left: pos(est[0]), width: `calc(${pos(est[1])} - ${pos(est[0])})` }} />}
             <div className="at-strip-range" style={{ left: pos(x.min), width: `calc(${pos(x.max)} - ${pos(x.min)})` }} />
@@ -127,7 +127,7 @@ function SizeCard({ x, scaleMax }) {
           </div>
           <div className="at-strip-axis tabular-nums"><span>0h</span><span>{short(scaleMax)}</span></div>
           <p className="mt-2 text-xs at-muted">
-            {fmtMinutes(x.min)} to {fmtMinutes(x.max)} · estimate {MAN_HOURS[x.priority] || '—'} h · total {short(x.total)}
+            {fmtMinutes(x.min)} to {fmtMinutes(x.max)} · estimate {MAN_HOURS[x.size] || '—'} h · total {short(x.total)}
           </p>
         </>
       ) : (
@@ -167,8 +167,8 @@ function usePeriodComparison(cycles, isShown) {
           for (const p of c.periods) {
             const inPeriod = rows.filter((r) => r.period === p);
             if (!inPeriod.length) continue;
-            const byPriority = Object.fromEntries(timeByPriority(inPeriod).byPriority.map((x) => [x.priority, x]));
-            list.push({ key: `${c.id}:${p}`, label: `${c.year} ${p}`, track: c.label.replace(/^\d+ /, ''), cycle: c.label, ...timeStats(inPeriod), byPriority });
+            const bySize = Object.fromEntries(timeBySize(inPeriod).bySize.map((x) => [x.size, x]));
+            list.push({ key: `${c.id}:${p}`, label: `${c.year} ${p}`, track: c.label.replace(/^\d+ /, ''), cycle: c.label, ...timeStats(inPeriod), bySize });
           }
         }
         setData(list);
@@ -204,7 +204,7 @@ function TrackComparison({ track, periods, metric }) {
   const first = timed[0];
   const last = timed[timed.length - 1];
   const max = Math.max(1, ...periods.map((x) => x[metric] || 0));
-  const sizes = PRIORITIES.filter((p) => periods.some((x) => x.byPriority[p]));
+  const sizes = SIZES.filter((p) => periods.some((x) => x.bySize[p]));
   const pct = first && last && first !== last ? Math.round(((last.avg - first.avg) / first.avg) * 100) : null;
 
   return (
@@ -247,10 +247,10 @@ function TrackComparison({ track, periods, metric }) {
           <tbody className="tabular-nums">
             {sizes.map((p) => (
               <tr key={p}>
-                <td><PriorityTag value={p} /></td>
+                <td><SizeTag value={p} /></td>
                 {periods.map((x, i) => {
-                  const s = x.byPriority[p];
-                  const prev = periods[i - 1]?.byPriority[p];
+                  const s = x.bySize[p];
+                  const prev = periods[i - 1]?.bySize[p];
                   return (
                     <td key={x.key} className="text-right whitespace-nowrap" title={s?.recorded ? `${s.recorded} apps · range ${range(s)} · total ${fmtMinutes(s.total)}` : undefined}>
                       {s?.recorded ? (
@@ -291,13 +291,13 @@ export function PeriodComparison({ cycles, isShown = null }) {
   );
 }
 
-// Time spent report: summary, per application size (priority), per security tester, per app.
+// Time spent report: summary, per application size, per security tester, per app.
 // The comparison between periods is its own page (PeriodComparison). Read-only; time comes from UberTicket or the editor.
 export default function TimeReport({ rows, period, scopeLabel, onOpen }) {
   const [onlyTimed, setOnlyTimed] = useState(true);
   const scope = useMemo(() => rows.filter((r) => !period || r.period === period), [rows, period]);
   const overall = useMemo(() => timeStats(scope), [scope]);
-  const sizes = useMemo(() => timeByPriority(scope).byPriority, [scope]);
+  const sizes = useMemo(() => timeBySize(scope).bySize, [scope]);
   const testers = useMemo(() => timeByGroup(scope, (r) => r.securityTester), [scope]);
   const { filtered, bar } = useFilters(scope);
   const apps = useMemo(
@@ -306,7 +306,7 @@ export default function TimeReport({ rows, period, scopeLabel, onOpen }) {
     [filtered, onlyTimed],
   );
   const overCount = scope.filter((r) => vsEstimate(r.timeSpent, r.priority) === 'over').length;
-  const scaleMax = Math.max(1, ...sizes.map((x) => Math.max(x.max || 0, estimateMinutes(x.priority)?.[1] || 0)));
+  const scaleMax = Math.max(1, ...sizes.map((x) => Math.max(x.max || 0, estimateMinutes(x.size)?.[1] || 0)));
   const timedTesters = testers.filter((x) => x.key && x.recorded);
   const untimedTesters = testers.filter((x) => x.key && !x.recorded).map((x) => x.key);
   const maxTester = Math.max(1, ...timedTesters.map((x) => x.total));
@@ -314,7 +314,7 @@ export default function TimeReport({ rows, period, scopeLabel, onOpen }) {
 
   const exportApps = () => downloadCsv(
     `time-spent-${scopeLabel.replace(/\W+/g, '-').toLowerCase()}.csv`,
-    ['Project', 'Period', 'Priority', 'Security tester', 'Status', 'UberTicket', 'Time spent (minutes)', 'Time spent (hours)', 'Vs estimate'],
+    ['Project', 'Period', 'Size', 'Security tester', 'Status', 'UberTicket', 'Time spent (minutes)', 'Time spent (hours)', 'Vs estimate'],
     apps.map((r) => [r.project, r.period, r.priority, r.securityTester, r.status, r.ticketKey, r.timeSpent ?? '', r.timeSpent ? (r.timeSpent / 60).toFixed(2) : '', vsEstimate(r.timeSpent, r.priority) ?? '']),
   );
 
@@ -337,9 +337,9 @@ export default function TimeReport({ rows, period, scopeLabel, onOpen }) {
         <Kpi label="Above Estimate" hint="Apps over their size's man hours">{overCount}</Kpi>
       </section>
 
-      <Section title="How long does each size take?" hint="Size = priority. The bar runs from the shortest to the longest app; the dot is the average; the dashed box is the man-hours estimate.">
+      <Section title="How long does each size take?" hint="Size from the UberTicket ticket. The bar runs from the shortest to the longest app; the dot is the average; the dashed box is the man-hours estimate.">
         <div className="at-size-grid">
-          {sizes.map((x) => <SizeCard key={x.priority} x={x} scaleMax={scaleMax} />)}
+          {sizes.map((x) => <SizeCard key={x.size} x={x} scaleMax={scaleMax} />)}
         </div>
       </Section>
 
@@ -397,7 +397,7 @@ export default function TimeReport({ rows, period, scopeLabel, onOpen }) {
                   </div>
                   {!period && <div className="text-xs at-muted">{r.period}</div>}
                 </td>
-                <td><PriorityTag value={r.priority} /></td>
+                <td><SizeTag value={r.priority} /></td>
                 <td className="whitespace-nowrap">{r.securityTester}</td>
                 <td className="whitespace-nowrap tabular-nums">
                   {Number(r.timeSpent) > 0 ? (
@@ -407,7 +407,7 @@ export default function TimeReport({ rows, period, scopeLabel, onOpen }) {
                     </>
                   ) : <span className="at-soft">Not recorded</span>}
                 </td>
-                <td><EstimateBadge minutes={r.timeSpent} priority={r.priority} /></td>
+                <td><EstimateBadge minutes={r.timeSpent} size={r.priority} /></td>
                 <td><StatusPill value={r.status} small /></td>
               </tr>
             ))}

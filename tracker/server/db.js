@@ -107,9 +107,18 @@ export async function openDb(dbPath, options) {
   }
   // Seals recorded before seal_source existed came from the Excel workbook.
   db.exec("UPDATE assessments SET seal_source = 'excel' WHERE seal IS NOT NULL AND seal_source IS NULL");
+  migrateSizes(db);
   ensureTargetTables(db);
   ensureAccessTables(db);
   return db;
+}
+
+// The `priority` column holds the application size (2026-12-03): old priority names become sizes
+// (Low = Small, High = Large, Normal = Medium, Urgent = Critical). Safe to run on every start.
+export function migrateSizes(db) {
+  db.exec(`UPDATE assessments SET priority = CASE lower(trim(priority))
+      WHEN 'low' THEN 'Small' WHEN 'high' THEN 'Large' WHEN 'normal' THEN 'Medium' WHEN 'urgent' THEN 'Critical' END
+    WHERE lower(trim(priority)) IN ('low', 'high', 'normal', 'urgent')`);
 }
 
 // camelCase API field <-> snake_case column (fields editable through PATCH).

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openDb } from '../server/db.js';
+import { openDb, migrateSizes } from '../server/db.js';
 import { syncTickets } from '../server/sync.js';
 import { enrich, matchKey } from '../shared/logic.js';
 
@@ -10,9 +10,9 @@ async function setup() {
   const db = await openDb(':memory:');
   db.prepare("INSERT INTO cycles (id, track, year) VALUES (1, 'biannual', 2026), (2, 'quarterly', 2026)").run();
   const add = db.prepare('INSERT INTO assessments (cycle_id, period, project, priority, security_tester, seal, seal_source) VALUES (?, ?, ?, ?, ?, ?, ?)');
-  add.run(1, '2nd Half', 'MyStaff', 'High', 'Old Tester', null, null);
-  add.run(1, '2nd Half', 'Pact-X', 'High', null, 'Secure', 'excel');
-  add.run(1, '1st Half', 'Buzz', 'Low', null, null, null);
+  add.run(1, '2nd Half', 'MyStaff', 'Large', 'Old Tester', null, null);
+  add.run(1, '2nd Half', 'Pact-X', 'Large', null, 'Secure', 'excel');
+  add.run(1, '1st Half', 'Buzz', 'Small', null, null, null);
   add.run(2, '3rd Quarter', 'Payroll', 'Critical', null, null, null);
   add.run(1, '2nd Half', 'Payroll', 'Critical', null, null, null);
   return db;
@@ -98,13 +98,13 @@ test('classification: Rules of Engagement = New, Full Assessment = Old', async (
 
 test('a Rules of Engagement ticket for an unknown app creates it as a New app', async () => {
   const db = await setup();
-  const res = syncTickets(db, { full: [], roe: [ticket({ key: 'UB-50', product: 'Staff Portal', priority: 'high', targetLink: 'https://portal.example', state: 'resolved', resolvedAt: ms('2026-08-10'), timeSpent: '600' })] });
+  const res = syncTickets(db, { full: [], roe: [ticket({ key: 'UB-50', product: 'Staff Portal', size: 'Large', priority: 'high', targetLink: 'https://portal.example', state: 'resolved', resolvedAt: ms('2026-08-10'), timeSpent: '600' })] });
   assert.equal(res.created.length, 1);
   assert.equal(res.unmatched.length, 0);
   const r = row(db, 'Staff Portal', '2nd Half');
   assert.equal(r.cycle_id, 1);
   assert.equal(r.classification, 'New');
-  assert.equal(r.priority, 'High');
+  assert.equal(r.priority, 'Large');
   assert.equal(r.testing_url, 'https://portal.example');
   assert.equal(r.ticket_key, 'UB-50');
   assert.equal(r.ticket_state, 'resolved');
@@ -265,41 +265,40 @@ test('a linked ticket older than the fetched range is not taken for deleted', as
   assert.equal(row(db, 'MyStaff', '2nd Half').ticket_key, 'UB-7');
 });
 
-test('priority follows the UberTicket priority; "Normal" is Medium; no priority keeps the tracker value', async () => {
-  const db = await setup();
-  syncTickets(db, { full: [ticket({ product: 'MyStaff', priority: 'medium', rawPriority: 'Normal' })], roe: [] });
-  assert.equal(row(db, 'MyStaff', '2nd Half').priority, 'Medium');
-  // The monitor defaults a missing priority to medium; that must not overwrite the tracker's value.
-  syncTickets(db, { full: [ticket({ key: 'UB-2', product: 'Buzz', quarter: 'Q1', priority: 'medium', rawPriority: null })], roe: [] });
-  assert.equal(row(db, 'Buzz', '1st Half').ticket_key, 'UB-2');
-  assert.equal(row(db, 'Buzz', '1st Half').priority, 'Low');
-  syncTickets(db, { full: [ticket({ key: 'UB-3', product: 'Pact-X', priority: 'critical', rawPriority: 'Urgent' })], roe: [] });
-  assert.equal(row(db, 'Pact-X', '2nd Half').priority, 'Critical');
-  const hist = db.prepare("SELECT old_value, new_value FROM history WHERE field = 'priority'").all();
-  assert.ok(hist.some((h) => h.old_value === 'High' && h.new_value === 'Medium'));
-});
-
-test('priority comes from the ticket Size first, then the UberTicket priority', async () => {
-  const { priorityFromSize, ticketPriority } = await import('../server/sync.js');
-  assert.equal(priorityFromSize('Small'), 'Low');
-  assert.equal(priorityFromSize(' large '), 'High');
-  assert.equal(priorityFromSize('Medium'), 'Medium');
-  assert.equal(priorityFromSize('Critical'), 'Critical');
-  assert.equal(priorityFromSize(''), '');
-  assert.equal(priorityFromSize('Huge'), '');
-  assert.equal(ticketPriority({ size: 'Small', priority: 'high', rawPriority: 'High' }), 'Low');
-  assert.equal(ticketPriority({ size: '', priority: 'medium', rawPriority: 'Normal' }), 'Medium');
+test('size comes from the ticket Size field; the ticket priority is not used', async () => {
+  const { ticketSize } = await import('../server/sync.js');
+  assert.equal(ticketSize({ size: 'Small' }), 'Small');
+  assert.equal(ticketSize({ size: ' large ' }), 'Large');
+  assert.equal(ticketSize({ size: 'Critical' }), 'Critical');
+  // Full Assessment tickets use Low / Medium / High.
+  assert.equal(ticketSize({ size: 'Low' }), 'Small');
+  assert.equal(ticketSize({ size: 'High' }), 'Large');
+  assert.equal(ticketSize({ size: '', priority: 'high', rawPriority: 'High' }), '');
+  assert.equal(ticketSize({ size: 'Huge' }), '');
 
   const db = await setup();
-  // Full Assessment ticket with a Size: Size wins over the ticket priority, and is logged.
+  // Full Assessment ticket with a Size: the tracker size follows it, and the change is logged.
   syncTickets(db, { full: [ticket({ product: 'MyStaff', size: 'Small', priority: 'high', rawPriority: 'High' })], roe: [] });
   const r = row(db, 'MyStaff', '2nd Half');
-  assert.equal(r.priority, 'Low');
-  assert.ok(db.prepare("SELECT 1 FROM history WHERE assessment_id = ? AND field = 'priority' AND new_value = 'Low'").get(r.id));
-  // No Size: the UberTicket priority is used.
+  assert.equal(r.priority, 'Small');
+  assert.ok(db.prepare("SELECT 1 FROM history WHERE assessment_id = ? AND field = 'priority' AND old_value = 'Large' AND new_value = 'Small'").get(r.id));
+  // No Size: the tracker value is kept, whatever the ticket priority says.
   syncTickets(db, { full: [ticket({ key: 'UB-2', product: 'Pact-X', size: '', priority: 'low', rawPriority: 'Low' })], roe: [] });
-  assert.equal(row(db, 'Pact-X', '2nd Half').priority, 'Low');
-  // New app from Rules of Engagement: Size wins.
+  assert.equal(row(db, 'Pact-X', '2nd Half').priority, 'Large');
+  // New app from Rules of Engagement: Size from the ticket, or blank without one.
   syncTickets(db, { full: [], roe: [ticket({ key: 'UB-60', product: 'Sized App', size: 'Large', priority: 'low' })] });
-  assert.equal(row(db, 'Sized App', '2nd Half').priority, 'High');
+  assert.equal(row(db, 'Sized App', '2nd Half').priority, 'Large');
+  syncTickets(db, { full: [], roe: [ticket({ key: 'UB-61', product: 'Unsized App', priority: 'high' })] });
+  assert.equal(row(db, 'Unsized App', '2nd Half').priority, null);
+});
+
+test('old priority values become sizes when the database opens', async () => {
+  const db = await openDb(':memory:');
+  db.prepare("INSERT INTO cycles (id, track, year) VALUES (1, 'biannual', 2026)").run();
+  const add = db.prepare("INSERT INTO assessments (cycle_id, period, project, priority) VALUES (1, '1st Half', ?, ?)");
+  for (const [p, v] of [['A', 'High'], ['B', 'low'], ['C', 'Normal'], ['D', 'Urgent'], ['E', 'Medium'], ['F', 'Critical'], ['G', null]]) add.run(p, v);
+  migrateSizes(db);
+  migrateSizes(db); // idempotent
+  const got = Object.fromEntries(db.prepare('SELECT project, priority FROM assessments').all().map((r) => [r.project, r.priority]));
+  assert.deepEqual(got, { A: 'Large', B: 'Small', C: 'Medium', D: 'Critical', E: 'Medium', F: 'Critical', G: null });
 });

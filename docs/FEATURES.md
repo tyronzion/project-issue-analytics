@@ -100,7 +100,7 @@ Security Full Assessment tickets (template 1080829). Resolve SLA by priority: **
 
 Replaces the SharePoint "Security Full Assessment Tracker" workbook (Bi-Annual and Quarterly tracks, Checklist → Full assessment → Monitoring). One row per app per period, in SQLite. Scoring rules are ported from the workbook formulas (`tracker/shared/logic.js`).
 
-**UberTicket sync** runs after every monitor refresh (D3): UberTicket wins. Open ticket = In Progress, resolved = Done; tester = assignee (frozen once resolved); actual start / end = submitted / resolved dates; Time Spent and Priority come from the ticket; the seal is captured on resolution. Products are matched by name (ignoring case, punctuation and a leading "Cloudstaff"); others are linked by hand on **UberTicket Sync**. A Rules of Engagement ticket marks an app **New**, a Full Assessment ticket **Old**. Target Project List apps missing from this year get a Not Started row automatically (D11).
+**UberTicket sync** runs after every monitor refresh (D3): UberTicket wins. Open ticket = In Progress, resolved = Done; tester = assignee (frozen once resolved); actual start / end = submitted / resolved dates; Time Spent comes from the ticket; Priority comes from the ticket's Size (Small = Low, Medium, Large = High, Critical), or its UberTicket priority when Size is empty; the seal is captured on resolution. Products are matched by name (ignoring case, punctuation and a leading "Cloudstaff"); others are linked by hand on **UberTicket Sync**. A Rules of Engagement ticket marks an app **New**, a Full Assessment ticket **Old**. Target Project List apps missing from this year get a Not Started row automatically (D11).
 
 ### Monitoring (`/assessment-tracker`)
 

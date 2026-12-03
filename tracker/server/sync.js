@@ -1,4 +1,5 @@
 import { matchKey, periodForQuarter, normalizePriority } from '../shared/logic.js';
+import { SIZE_BANDS } from '../shared/sizing.js';
 
 // UberTicket -> Assessment Tracker. UberTicket is the source of truth for:
 //   status          ticket open = In Progress, resolved = Done (stored as ticket_state)
@@ -107,13 +108,25 @@ function createAppsFromRoe(db, unmatched) {
         (cycle_id, period, sort_order, project, quarter, is_active, classification, testing_url, priority, security_tester, created_from_ticket, updated_by)
         VALUES (?, ?, ?, ?, ?, 'Active', 'New', ?, ?, ?, ?, ?) RETURNING id`)
       .get(cycleId, period, order, String(t.product).trim(), `Q${quarter}`, t.targetLink || null,
-        normalizePriority('rawPriority' in t ? t.rawPriority : t.priority) || 'Medium', t.assignee && t.assignee !== 'Unassigned' ? t.assignee : null, t.key, SYNC_USER);
+        ticketPriority(t) || 'Medium', t.assignee && t.assignee !== 'Unassigned' ? t.assignee : null, t.key, SYNC_USER);
     db.prepare('INSERT INTO history (assessment_id, field, new_value, changed_by) VALUES (?, ?, ?, ?)')
       .run(row.id, 'created', `${t.product} (from Rules of Engagement ${t.key})`, SYNC_USER);
     created.push({ id: row.id, project: t.product, year, period, ticket: t.key });
   }
   return created;
 }
+
+// The ticket's "Size" field (Small / Medium / Large / Critical) as a tracker Priority (Small = Low,
+// Large = High, as on the Size Calculator); '' when the field is empty or unknown.
+export function priorityFromSize(size) {
+  const s = String(size || '').trim().toLowerCase();
+  return SIZE_BANDS.find((b) => b.size.toLowerCase() === s)?.priority || normalizePriority(s);
+}
+
+// Tracker Priority (= application size) for a ticket: its Size when set, otherwise its UberTicket priority
+// ("Normal" = Medium). Only the raw priority counts: the monitor defaults a ticket without one to medium.
+export const ticketPriority = (t) =>
+  priorityFromSize(t.size) || normalizePriority('rawPriority' in t ? t.rawPriority : t.priority);
 
 // "Time Spent (MM)" as minutes (0 when empty).
 const minutesOf = (t) => Number(String(t.timeSpent ?? '').replace(/[^\d.]/g, '')) || 0;
@@ -189,9 +202,8 @@ export function syncTickets(db, tickets, { offsetHours = 8, createApps = true, c
         if (t.assignee && t.assignee !== 'Unassigned') next.security_tester = t.assignee;
         next.tester_frozen = resolved ? 1 : 0;
       }
-      // Priority follows the ticket's UberTicket priority ("Normal" = Medium). The monitor defaults a ticket
-      // without one to medium, so only the raw value counts; no priority on the ticket keeps the tracker's.
-      const priority = normalizePriority('rawPriority' in t ? t.rawPriority : t.priority);
+      // Priority follows the ticket's Size, else its UberTicket priority; neither keeps the tracker's value.
+      const priority = ticketPriority(t);
       if (priority) next.priority = priority;
       const minutes = minutesOf(t);
       // Time Spent (MM) from either ticket type; an empty field never clears a recorded time.

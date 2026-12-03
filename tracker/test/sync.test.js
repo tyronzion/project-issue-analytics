@@ -278,3 +278,28 @@ test('priority follows the UberTicket priority; "Normal" is Medium; no priority 
   const hist = db.prepare("SELECT old_value, new_value FROM history WHERE field = 'priority'").all();
   assert.ok(hist.some((h) => h.old_value === 'High' && h.new_value === 'Medium'));
 });
+
+test('priority comes from the ticket Size first, then the UberTicket priority', async () => {
+  const { priorityFromSize, ticketPriority } = await import('../server/sync.js');
+  assert.equal(priorityFromSize('Small'), 'Low');
+  assert.equal(priorityFromSize(' large '), 'High');
+  assert.equal(priorityFromSize('Medium'), 'Medium');
+  assert.equal(priorityFromSize('Critical'), 'Critical');
+  assert.equal(priorityFromSize(''), '');
+  assert.equal(priorityFromSize('Huge'), '');
+  assert.equal(ticketPriority({ size: 'Small', priority: 'high', rawPriority: 'High' }), 'Low');
+  assert.equal(ticketPriority({ size: '', priority: 'medium', rawPriority: 'Normal' }), 'Medium');
+
+  const db = await setup();
+  // Full Assessment ticket with a Size: Size wins over the ticket priority, and is logged.
+  syncTickets(db, { full: [ticket({ product: 'MyStaff', size: 'Small', priority: 'high', rawPriority: 'High' })], roe: [] });
+  const r = row(db, 'MyStaff', '2nd Half');
+  assert.equal(r.priority, 'Low');
+  assert.ok(db.prepare("SELECT 1 FROM history WHERE assessment_id = ? AND field = 'priority' AND new_value = 'Low'").get(r.id));
+  // No Size: the UberTicket priority is used.
+  syncTickets(db, { full: [ticket({ key: 'UB-2', product: 'Pact-X', size: '', priority: 'low', rawPriority: 'Low' })], roe: [] });
+  assert.equal(row(db, 'Pact-X', '2nd Half').priority, 'Low');
+  // New app from Rules of Engagement: Size wins.
+  syncTickets(db, { full: [], roe: [ticket({ key: 'UB-60', product: 'Sized App', size: 'Large', priority: 'low' })] });
+  assert.equal(row(db, 'Sized App', '2nd Half').priority, 'High');
+});

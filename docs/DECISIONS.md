@@ -185,7 +185,7 @@ Add a new entry only for decisions a future developer might otherwise reconsider
   - The **default** is an adjusted matrix: the workbook's User base dropdown (cell B7, never counted) now counts 10%, Functionality drops 30→25% and Pages 25→20%. The same options, scale and bands apply, and Pages also covers API endpoints. The page can switch to the workbook matrix and shows when the two differ.
   - Once answered, the page writes an assessment summary (`sizeSummary`) explaining the size: band, top three drivers, functionality guide text, test duration per test type, and the workbook result.
 - **Reason:** The user asked to keep the calculator but adjust it to a more standard matrix if it didn't make sense, without moving far from it. User base is a standard sizing/impact factor (OWASP Risk Rating), and the workbook already asked for it without counting it. Across all 41,250 answer sets, the adjusted matrix agrees with the workbook on 86% (92% for 1,001–10,000 users) and is never more than one size apart.
-- **Impact:** Weights live only in `SIZE_FACTORS` in `tracker/shared/sizing.js`. The result isn't saved to the tracker; the Priority is still set in the assessment editor.
+- **Impact:** Weights live only in `SIZE_FACTORS` in `tracker/shared/sizing.js`. The result isn't saved to the tracker; the Priority is still set in the assessment editor. Since 2026-12-03 the UberTicket sync sets Priority from the ticket's **Size** field with the same mapping (`ticketPriority` in `tracker/server/sync.js`), falling back to the UberTicket priority.
 
 ### D15: PIA repository scan, coverage decisions and the reassessment document
 - **Date:** 2026-10-30

@@ -127,4 +127,4 @@ export type ActiveTab = 'dashboard' | 'seal' | 'charts' | 'issues' | 'formulas' 
   // Settings sections that have no page of their own elsewhere
   | 'settings' | 'settings-targets' | 'settings-merge' | 'settings-danger'
   // Feature documentation (docs/FEATURES.md)
-  | 'docs';
+  | 'docs' | 'settings-uberticket';

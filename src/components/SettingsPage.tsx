@@ -10,6 +10,7 @@ import {
   UserCog,
   TriangleAlert,
   Trash2,
+  KeyRound,
   LucideIcon,
 } from 'lucide-react';
 import { ActiveTab } from '../types';
@@ -31,6 +32,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   { tab: 'settings-merge', label: 'Merge Data', Icon: GitMerge, group: 'Data' },
   { tab: 'tracker-import', label: 'Import Excel', Icon: FileUp, group: 'Data' },
   { tab: 'tracker-sync', label: 'UberTicket Sync', Icon: RefreshCcw, group: 'Data' },
+  { tab: 'settings-uberticket', label: 'UberTicket Token', Icon: KeyRound, group: 'Data' },
   { tab: 'users', label: 'Users & Roles', Icon: UserCog, group: 'Access' },
   { tab: 'settings-danger', label: 'Danger Zone', Icon: TriangleAlert, group: 'Danger' },
 ];

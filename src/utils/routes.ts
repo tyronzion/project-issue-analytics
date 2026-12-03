@@ -27,6 +27,7 @@ export const TAB_ROUTES: { tab: ActiveTab; path: string; title: string }[] = [
   { tab: 'pia-matching', path: '/pia/uberticket-matching', title: 'PIA Matching' },
   { tab: 'users', path: '/settings/users', title: 'Users & Roles' },
   { tab: 'settings', path: '/settings', title: 'Settings' },
+  { tab: 'settings-uberticket', path: '/settings/uberticket-token', title: 'UberTicket Token' },
   { tab: 'settings-targets', path: '/settings/target-projects', title: 'Target Project List' },
   { tab: 'settings-merge', path: '/settings/merge-data', title: 'Merge Data' },
   { tab: 'settings-danger', path: '/settings/danger-zone', title: 'Danger Zone' },
@@ -65,7 +66,7 @@ function normalizePath(pathname: string): string {
 
 // Pages only admins can open (the server enforces the matching actions as well).
 // Jira Integration is open to users too since 2026-11-19 (their own token; D8 amended).
-export const ADMIN_TABS: ActiveTab[] = ['tracker-sync', 'tracker-import', 'pia-matching', 'users', 'settings-merge', 'settings-danger'];
+export const ADMIN_TABS: ActiveTab[] = ['settings-uberticket', 'tracker-sync', 'tracker-import', 'pia-matching', 'users', 'settings-merge', 'settings-danger'];
 
 export function getTabFromPath(pathname: string): ActiveTab | undefined {
   const path = normalizePath(pathname);

@@ -748,3 +748,12 @@ body {
 	background: var(--color-surface-secondary) !important;
 	border-top: 1px solid var(--cs-border) !important;
 }
+
+/* Settings → UberTicket Token */
+.ut-token-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.ut-token-input { flex: 1 1 320px; min-width: 0; padding: 8px 10px; border: 1px solid var(--component-card-border); border-radius: var(--component-button-radius); background: var(--color-surface-canvas); color: var(--cs-text); font-family: var(--font-family-mono); font-size: 13px; }
+.ut-token-input:focus { outline: 2px solid var(--cs-primary); outline-offset: 1px; }
+.ut-token-save { margin-top: 0; }
+.ut-token-alert { margin-top: 12px; padding: 8px 12px; border-radius: var(--radius-lg); font-size: 13px; }
+.ut-token-alert--info { border: 1px solid var(--component-card-border); background: var(--cs-surface-0); color: var(--cs-text); }
+.ut-token-alert--error { border: 1px solid var(--color-border-danger); background: var(--color-feedback-danger-soft); color: var(--color-feedback-danger); }

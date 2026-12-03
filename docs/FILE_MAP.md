@@ -45,6 +45,7 @@ Security Seal (client) ──▶ POST /api/tracker/assessments/:id/seal (snapsho
 | `src/components/ChartsDashboard.tsx` | Dashboard totals with colour-coded icons and a 12-month sparkline (found / open at month end / resolved) | `index.css` `.dashboard-*` |
 | `src/components/FilterChips.tsx` | `FilterSelect` / `FilterSearch` / `FilterReset`: the one filter look (`.cs-filter-*` in index.css), used by the global bar, tracker, All Issues and PIA. The monitor pages mirror it in `monitor/public/theme.css` (`.selectbox`, `.search`, `.ftitle`). | DateRangeFilterBar and every page filter |
 | `src/components/SettingsPage.tsx` | Settings shell (`SETTINGS_SECTIONS`, `SettingsLayout`), dialog launcher panels, and the Danger Zone (the only Delete All Data entry point) | App.tsx renders each section |
+| `src/components/UberTicketTokenPage.tsx` | Settings → UberTicket Token: text box to paste a new bearer token (POST `/monitor/api/token`) | admin-only (ADMIN_TABS) |
 | `src/components/FormulaEditorModal.tsx` | User-defined metric formulas | settings |
 | `src/components/FormulaRulesPage.tsx` | Settings → Formula Rules: read-only explanation of the Jira sync, field mapping, app assignment, counting formulas and seal, plus the UberTicket monitor / tracker sync / PIA rules (live values from `GET /monitor/api/config`) (update its text when those rules change) | settings |
 | `src/components/JiraIntegrationPage.tsx` | Jira connection UI. Posts its config to `/api/jira/issues`. | storage (Jira profile) |

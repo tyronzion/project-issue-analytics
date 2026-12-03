@@ -64,6 +64,7 @@ import { ClearDataModal } from './components/ClearDataModal';
 import { getTabFromPath, getPathForTab, getTitleForTab, ADMIN_TABS } from './utils/routes';
 import { UsersPage } from './components/UsersPage';
 import { SettingsLayout, SettingsPanel, DangerZone, isSettingsTab } from './components/SettingsPage';
+import { UberTicketTokenPage } from './components/UberTicketTokenPage';
 import { FormulaRulesPage } from './components/FormulaRulesPage';
 import { JiraIntegrationPage, JiraCredentials } from './components/JiraIntegrationPage';
 import { MonitorFrame, isMonitorTab } from './components/MonitorFrame';
@@ -1355,6 +1356,7 @@ export default function App() {
               <AssessmentTracker section={trackerSection(activeTab)} sealForProject={sealForProject} reportIssuesFor={reportIssuesFor} isAdmin={isAdmin} />
             )}
             {activeTab === 'users' && <UsersPage />}
+            {activeTab === 'settings-uberticket' && <UberTicketTokenPage />}
             {activeTab === 'settings-danger' && (
               <DangerZone
                 issuesCount={issues.length}

@@ -117,13 +117,15 @@ export async function createMonitor({ root, env = process.env, envFile = path.jo
   let activityCache = {};
   try { activityCache = JSON.parse(await readFile(cacheFile, 'utf8')); } catch {}
 
+  // Bump ACTIVITY_V when summarizeActivities returns new fields, so cached summaries are read again once.
+  const ACTIVITY_V = 2;
   async function addActivity(rows, onProgress = () => {}) {
-    const stale = rows.filter((r) => activityCache[r.id]?.updated_at !== r.updated_at);
+    const stale = rows.filter((r) => activityCache[r.id]?.updated_at !== r.updated_at || activityCache[r.id]?.v !== ACTIVITY_V);
     if (stale.length) log(`reading activity log for ${stale.length} tickets…`);
     let done = 0;
     onProgress(0, stale.length);
     await mapLimit(stale, 4, async (r) => {
-      activityCache[r.id] = { updated_at: r.updated_at, ...(await fetchActivitySummary({ api: config.api, token, ticketId: r.id })) };
+      activityCache[r.id] = { updated_at: r.updated_at, v: ACTIVITY_V, ...(await fetchActivitySummary({ api: config.api, token, ticketId: r.id })) };
       onProgress(++done, stale.length);
     });
     if (stale.length) {
@@ -131,7 +133,7 @@ export async function createMonitor({ root, env = process.env, envFile = path.jo
       await writeFile(cacheFile, JSON.stringify(activityCache));
     }
     for (const r of rows) {
-      const { updated_at, ...summary } = activityCache[r.id] ?? {};
+      const { updated_at, v, ...summary } = activityCache[r.id] ?? {};
       Object.assign(r, summary);
     }
   }

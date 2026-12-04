@@ -90,3 +90,19 @@ test('Rules of Engagement ticket: product, priority SLA, derived quarter', () =>
   assert.equal(t.year, '2026');
   assert.equal(t.slaMet, true); // 1 Oct 08:05 -> 9 Oct 15:15 Manila ≈ 6.8 business days < 10
 });
+
+test('rejected tickets: status wording, rejected_at, or the latest activity-log status', () => {
+  const now = parseUtc('2026-10-12 03:00:00');
+  for (const extra of [{ status: 'rejected' }, { status: 'Rejected by approver' }, { status: 'disapproved' }, { rejected_at: '2026-10-10 01:00:00' },
+    { status: 'closed', activity_last_status: 'Rejected' }]) {
+    assert.equal(normalizeFull({ ...base, ...extra }, opts(now)).state, 'rejected', JSON.stringify(extra));
+  }
+  // Rejected earlier but the latest status is Resolved (reopened and finished): counts as resolved.
+  assert.equal(normalizeFull({ ...base, status: 'resolved', activity_last_status: 'Resolved' }, opts(now)).state, 'resolved');
+});
+
+test('openedAt is the ticket created time, even when the activity log starts later', () => {
+  const t = normalizeFull({ ...base, activity_submitted_at: '2026-10-13T05:00:00.000Z' }, opts(parseUtc('2026-10-14 03:00:00')));
+  assert.equal(t.openedAt, parseUtc(base.created_at));
+  assert.equal(t.createdAt, parseUtc('2026-10-13T05:00:00.000Z')); // SLA still runs from submission
+});

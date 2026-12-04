@@ -46,3 +46,12 @@ test('DPSA MTTR is measured between the activity-log submitted and resolved time
   assert.equal(t.mttrDays, 0.5); // 03:01:17 -> 07:31:58 UTC = 4.5 business hours of a 9-hour day
   assert.equal(t.timesFrom, 'activity log');
 });
+
+test('activity log keeps the latest "Status:" entry (used to spot rejected tickets)', () => {
+  const s = summarizeActivities([
+    { created_at: '2026-10-01T01:00:00Z', activity: 'Status: <b>Open</b>' },
+    { created_at: '2026-10-03T01:00:00Z', activity: 'Status: <b>Rejected</b>' },
+    { created_at: '2026-10-02T01:00:00Z', activity: 'Status: In Progress' },
+  ]);
+  assert.match(s.activity_last_status, /^Rejected/);
+});

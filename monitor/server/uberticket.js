@@ -88,8 +88,10 @@ const plain = (a) => String(a.activity || '').replace(/<[^>]+>/g, ' ').replace(/
 //  - submitted_at: the earliest entry (ticket creation / endorsement)
 //  - resolved_at:  the latest "Status: Resolved" entry (so a reopened-then-resolved ticket counts its final resolution);
 //                  "Status: Closed" is used only if there is no Resolved entry
+//  - last_status:  the text after the latest "Status:" entry (lets the monitors spot a ticket that was rejected
+//                  even when its status field says something else)
 export function summarizeActivities(activities) {
-  let submitted = null, resolved = null, closed = null;
+  let submitted = null, resolved = null, closed = null, lastStatus = null, lastStatusAt = null;
   for (const a of activities) {
     const at = Date.parse(a.created_at);
     if (Number.isNaN(at)) continue;
@@ -97,11 +99,14 @@ export function summarizeActivities(activities) {
     if (submitted == null || at < submitted) submitted = at;
     if (/Status:\s*Resolved\b/i.test(text) && (resolved == null || at > resolved)) resolved = at;
     if (/Status:\s*Closed\b|automatically closed/i.test(text) && (closed == null || at > closed)) closed = at;
+    const st = text.match(/Status:\s*(.{0,40})/i);
+    if (st && (lastStatusAt == null || at >= lastStatusAt)) { lastStatus = st[1].trim(); lastStatusAt = at; }
   }
   const iso = (t) => (t == null ? null : new Date(t).toISOString());
   return {
     activity_submitted_at: iso(submitted),
     activity_resolved_at: iso(resolved ?? closed),
+    activity_last_status: lastStatus,
   };
 }
 

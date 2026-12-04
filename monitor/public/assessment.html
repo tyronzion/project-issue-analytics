@@ -112,7 +112,7 @@
 
 <script src="static/common.js"></script>
 <script>
-const ui = { period: 'year', from: '', to: '', priority: '', product: '', search: '', sort: ['createdAt', -1] };
+const ui = { period: 'year', from: '', to: '', priority: '', product: '', search: '', sort: ['openedAt', -1] };
 let data = null;
 const PRIOS = ['critical', 'high', 'medium', 'low'];
 const PNAME = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' };
@@ -136,7 +136,8 @@ async function load() {
 
 // Product / priority filters (no date range) — used by the times-tested and open lists.
 const scoped = () => data.tickets.filter((t) => (!ui.priority || t.priority === ui.priority) && (!ui.product || t.productKey === ui.product));
-const filtered = () => filterByRange(scoped());
+// The date range counts each ticket on the day it was created (inclusive of the From and To days).
+const filtered = () => filterByRange(scoped(), 'openedAt');
 
 function render() {
   renderChrome();
@@ -160,7 +161,7 @@ function render() {
   renderNonCompliant(T);
   renderAll(T);
   const b = data.business;
-  $('#method').textContent = `Method: resolve time = submitted → resolved, both from each ticket's activity log (submitted = first entry, resolved = latest "Status: Resolved" entry), in business days (${b.start}–${b.end}, UTC${b.offsetHours >= 0 ? '+' : ''}${b.offsetHours}, ${b.days.length}-day week${b.holidays.length ? `, Philippine holidays excluded (${b.holidayYears.join(', ')})` : ''}; 1 business day = ${b.hoursPerDay} h), against the SLA for the ticket's priority ("Normal" in UberTicket counts as Medium). Start Time and End Time are shown for reference only. Times tested = completed (resolved) tickets per product. History loaded: last ${data.lookbackDays} days. Rejected tickets are excluded.`;
+  $('#method').textContent = `Method: resolve time = submitted → resolved, both from each ticket's activity log (submitted = first entry, resolved = latest "Status: Resolved" entry), in business days (${b.start}–${b.end}, UTC${b.offsetHours >= 0 ? '+' : ''}${b.offsetHours}, ${b.days.length}-day week${b.holidays.length ? `, Philippine holidays excluded (${b.holidayYears.join(', ')})` : ''}; 1 business day = ${b.hoursPerDay} h), against the SLA for the ticket's priority ("Normal" in UberTicket counts as Medium). Start Time and End Time are shown for reference only. Times tested = completed (resolved) tickets per product. History loaded: last ${data.lookbackDays} days. Date range = the day each ticket was created (From and To days included). Rejected tickets are excluded (status, rejection time or latest activity-log status).`;
 }
 
 function renderTiles(T, retest) {
@@ -187,7 +188,7 @@ function renderTiles(T, retest) {
       `<a href="#retestSection">How many times each application was tested →</a>`, true),
     tile('Open Assessments', 'Not resolved / not rejected', `${open.length}`, `${open.filter((t) => t.priority === 'critical').length} critical`,
       breached ? status('critical', `${breached} past SLA`) : atRisk ? status('warning', `${atRisk} near SLA`) : status('good', 'All within SLA'),
-      `${T.length} submitted in range · ${breached} breached · ${atRisk} at risk`),
+      `${T.length} created in range · ${breached} breached · ${atRisk} at risk`),
   ].join('');
 }
 const tile = (title, tag, value, caption, st, foot, blue) => `<article class="kpi"><div class="kpi-top"><div class="kpi-title">${title}</div><div class="kpi-tag">${tag}</div></div><div class="kpi-value"><strong class="${blue ? 'blue' : ''}">${value}</strong><span>${caption}</span></div><div class="kpi-status">${st}</div><div class="kpi-foot">${foot}</div></article>`;
@@ -289,13 +290,13 @@ function renderNonCompliant(T) {
   const rows = live.map((t) => ({ t, v: violations(t) })).filter((r) => r.v.length)
     .sort((a, b) => b.v.filter((x) => x[0] === 'critical').length - a.v.filter((x) => x[0] === 'critical').length || b.t.createdAt - a.t.createdAt);
   $('#ncTitle').innerHTML = `Non-Compliant Tickets <span class="count">(${rows.length} of ${live.length})</span>`;
-  $('#ncNote').textContent = `Submitted ${rangeLabel()} · resolved over, or still open past, the priority SLA`;
+  $('#ncNote').textContent = `Created ${rangeLabel()} · resolved over, or still open past, the priority SLA`;
   $('#ncTable').innerHTML = rows.length ? `<table><thead><tr><th>Ticket</th><th>Product</th><th>Priority</th><th>Assignee</th><th>Submitted</th><th>Resolved</th><th class="num">Resolve / SLA</th><th>Why it's not compliant</th></tr></thead><tbody>${
     rows.map(({ t, v }) => `<tr><td>${tlink(t)}<div class="muted">${esc(t.status)}${t.archived ? ' · archived' : ''}</div></td><td>${esc(t.product)}<div class="muted">${sub(t)}</div></td><td>${prio(t.priority)}</td><td>${esc(t.assignee)}</td><td>${fmtDate(t.createdAt)}</td><td>${t.resolvedAt ? fmtDate(t.resolvedAt) : '<span class="muted">open</span>'}</td><td class="num ${t.state === 'resolved' && !t.slaMet ? 'neg' : ''}">${t.state === 'resolved' ? days(t.resolveDays) : '—'}<div class="muted">SLA ${t.sla} d</div></td><td>${v.map((x) => status(...x)).join('<br>')}</td></tr>`).join('')
   }</tbody></table>` : `<div class="empty">${status('good', 'Every ticket in this range is compliant')}</div>`;
 }
 
-const COLS = [['key', 'Ticket'], ['product', 'Product'], ['priority', 'Priority'], ['assignee', 'Assignee'], ['createdAt', 'Submitted'], ['startDate', 'Start'], ['endDate', 'End'], ['resolvedAt', 'Resolved'], ['resolveDays', 'Resolve', 1], ['slaMet', 'SLA']];
+const COLS = [['key', 'Ticket'], ['product', 'Product'], ['priority', 'Priority'], ['assignee', 'Assignee'], ['openedAt', 'Created'], ['startDate', 'Start'], ['endDate', 'End'], ['resolvedAt', 'Resolved'], ['resolveDays', 'Resolve', 1], ['slaMet', 'SLA']];
 function renderAll(T) {
   const q = ui.search.toLowerCase();
   let rows = q ? T.filter((t) => [t.key, t.product, t.assignee, t.submitter, t.priority, t.status, t.quarter, t.year].join(' ').toLowerCase().includes(q)) : T;
@@ -303,7 +304,7 @@ function renderAll(T) {
   rows = [...rows].sort((a, b) => { const x = a[col], y = b[col]; return (x == null) - (y == null) || (x < y ? -1 : x > y ? 1 : 0) * dir; });
   const slaCell = (t) => t.state === 'rejected' ? status('none', 'Rejected') : t.state === 'open' ? status(...RISK[t.risk]) : t.slaMet ? status('good', 'Met') : status('critical', 'Over SLA');
   $('#allTable').innerHTML = rows.length ? `<table><thead><tr>${COLS.map(([k, n, num]) => `<th data-k="${k}" class="${num ? 'num' : ''}">${n}${col === k ? (dir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead><tbody>${
-    rows.map((t) => `<tr><td>${tlink(t)}<div class="muted">${esc(t.status)}${t.archived ? ' · archived' : ''}</div></td><td>${esc(t.product)}<div class="muted">${sub(t)}</div></td><td>${prio(t.priority)}</td><td>${esc(t.assignee)}</td><td>${fmtDate(t.createdAt)}</td><td>${fmtDay(t.startDate)}</td><td>${fmtDay(t.endDate)}</td><td>${t.resolvedAt ? fmtDate(t.resolvedAt) : '<span class="muted">—</span>'}</td><td class="num">${t.state === 'resolved' ? days(t.resolveDays) : '—'}<div class="muted">SLA ${t.sla} d</div></td><td>${slaCell(t)}</td></tr>`).join('')
+    rows.map((t) => `<tr><td>${tlink(t)}<div class="muted">${esc(t.status)}${t.archived ? ' · archived' : ''}</div></td><td>${esc(t.product)}<div class="muted">${sub(t)}</div></td><td>${prio(t.priority)}</td><td>${esc(t.assignee)}</td><td>${fmtDate(t.openedAt ?? t.createdAt)}</td><td>${fmtDay(t.startDate)}</td><td>${fmtDay(t.endDate)}</td><td>${t.resolvedAt ? fmtDate(t.resolvedAt) : '<span class="muted">—</span>'}</td><td class="num">${t.state === 'resolved' ? days(t.resolveDays) : '—'}<div class="muted">SLA ${t.sla} d</div></td><td>${slaCell(t)}</td></tr>`).join('')
   }</tbody></table>` : `<div class="empty">No assessments match</div>`;
   $('#allTable thead')?.addEventListener('click', (e) => {
     const k = e.target.closest('th')?.dataset.k; if (!k) return;

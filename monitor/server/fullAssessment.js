@@ -45,6 +45,15 @@ export function readField(data, spec) {
 
 const DONE = new Set(['resolved', 'closed']);
 const REJECTED = new Set(['rejected', 'cancelled', 'canceled', 'declined']);
+// Any rejection wording: "Rejected", "Rejected by approver", "Cancelled", "Declined", "Disapproved".
+const REJECT_RE = /^\W*(reject|cancel|declin|disapprov)/i;
+
+// Rejected tickets never count (DECISIONS D3 note). A ticket is rejected when its status says so, it has a
+// rejected_at time, or the latest "Status:" entry in its activity log is a rejection.
+export function isRejected(raw) {
+  const status = String(raw.status || '').toLowerCase().trim();
+  return REJECTED.has(status) || REJECT_RE.test(status) || !!raw.rejected_at || REJECT_RE.test(String(raw.activity_last_status || ''));
+}
 
 // UberTicket priorities -> the SLA names used by the Data Security Team ("normal" is Medium).
 export const PRIORITY = {
@@ -67,9 +76,11 @@ export function parseFormDate(s, offsetHours) {
 export function normalizeFull(raw, { calendar, slaDays, offsetHours, fields = FULL_FIELDS, now = Date.now() }) {
   const f = (k) => readField(raw.data, fields[k]);
   const status = String(raw.status || '').toLowerCase();
-  const state = REJECTED.has(status) || raw.rejected_at ? 'rejected' : DONE.has(status) || raw.resolved_at ? 'resolved' : 'open';
+  const state = isRejected(raw) ? 'rejected' : DONE.has(status) || raw.resolved_at ? 'resolved' : 'open';
   // Submitted / resolved come from the activity log; ticket fields are the fallback.
   const created = parseUtc(raw.activity_submitted_at) ?? parseUtc(raw.created_at);
+  // The ticket's own creation time: the monitor pages' date range counts a ticket on the day it was created.
+  const openedAt = parseUtc(raw.created_at) ?? created;
   const resolved = state !== 'resolved' ? null
     : parseUtc(raw.activity_resolved_at) ?? parseUtc(raw.resolved_at) ?? parseUtc(raw.closed_at);
 
@@ -116,6 +127,7 @@ export function normalizeFull(raw, { calendar, slaDays, offsetHours, fields = FU
     assignee: raw.assignee?.alias || raw.assignee?.name || 'Unassigned',
     submitter: raw.submitter?.alias || raw.submitter?.name || '',
     createdAt: created,
+    openedAt,
     resolvedAt: resolved,
     dueAt,
     resolveDays,

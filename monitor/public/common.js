@@ -82,9 +82,10 @@ const rangeLabel = () => {
   return `${from == null ? 'start' : f(from)} – ${to == null ? 'today' : f(to - DAY)}`;
 };
 
-function filterByRange(tickets) {
+// `key` is the ticket time the range applies to (the assessment pages use the ticket's created day, openedAt).
+function filterByRange(tickets, key = 'createdAt') {
   const [from, to] = currentRange();
-  return tickets.filter((t) => (from == null || t.createdAt >= from) && (to == null || t.createdAt < to));
+  return tickets.filter((t) => { const at = t[key] ?? t.createdAt; return (from == null || at >= from) && (to == null || at < to); });
 }
 
 // ---------- charts ----------

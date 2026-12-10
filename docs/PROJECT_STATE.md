@@ -1,6 +1,6 @@
 # Project State
 
-_Last updated: 2026-12-04_
+_Last updated: 2026-12-10_
 
 ## Current phase
 The app is in production use and gets features added incrementally. The Assessment Tracker was merged in on 2026-10-13, which brings all three parts (analytics, monitors and tracker) into one app.
@@ -11,6 +11,7 @@ The sign-in page offers two options, "Sign in with Microsoft" and the classic te
 - Classic login keeps working throughout.
 
 ## Recently completed
+- **DPSA loads all history** (2026-12-10; pushed to `main`, **not deployed**). Q1 2026 was empty because DPSA only fetched the last 180 days (`LOOKBACK_DAYS`). Default is now 3650 days, like Full Assessment / RoE, and `MAX_PAGES` is 1000 (10 tickets a page); if a list hits the cap, the log says `WARNING: … stopped at MAX_PAGES`. **After deploy:** make sure the server's `.env.local` doesn't set `LOOKBACK_DAYS` / `MAX_PAGES` lower, then refresh and check the log. Checked: `test:monitor`, lint.
 - **RoE / Full Assessment monitors: created-day range, stricter rejection** (2026-12-04; pushed to `main`, **not deployed**). The date range now counts a ticket on the day it was **created** (`openedAt` = ticket `created_at`; From/To days inclusive); the table column is "Created". SLA/resolve time still run from the activity-log submitted time (`createdAt`). Rejected = status wording (reject/cancel/declin/disapprov, e.g. "Rejected by approver"), `rejected_at`, or the latest "Status:" entry in the activity log (`activity_last_status`); this also feeds the tracker sync. The activity cache is versioned (`ACTIVITY_V`), so the first refresh after deploy re-reads every activity log once. DPSA page unchanged. Checked: `test:monitor`, `test:tracker`. **Not checked:** browser.
 - **Formula Rules: UberTicket steps 7–9** (2026-11-28; local only, **not pushed or deployed**). Settings → Formula Rules also explains what is read from UberTicket (templates, history window, requests, ticket and form fields with ids), the DPSA MTTR, Full Assessment / RoE SLA, Times tested, Assessment Tracker sync and PIA due-date rules. Live values come from the new read-only `GET /monitor/api/config` (no token or ticket data; test in `settings.test.js`). Checked: lint, build, test:monitor 36/36, browser (demo, user role).
 - **Formula Rules page shows every rule** (2026-11-27; pushed to `main`, **not deployed**). Settings → Formula Rules (`FormulaRulesPage.tsx`) explains, in 6 steps, the Jira sync paths, Jira field → column mapping, what is left out, how an issue is assigned to one app (rule order, platform, shared projects), every counting formula, severity mapping and the seal table. `SEVERITY_ALIASES` and `GENERIC_WRAPPER_TAGS` are exported so the page reads the real lists. Checked: lint, build, browser (demo, user role, desktop + phone).

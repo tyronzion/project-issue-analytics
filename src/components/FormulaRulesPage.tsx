@@ -86,9 +86,9 @@ interface UtConfig {
 const DEFAULT_UT: UtConfig = {
   api: 'https://api-ubertickets.cloudstaff.com/v1',
   refreshMinutes: 5,
-  maxPages: 200,
+  maxPages: 1000,
   includeArchived: true,
-  dpsa: { templates: [{ id: 322255, env: 'Staging' }, { id: 1113577, env: 'UAT' }], lookbackDays: 180, mttrDays: 3 },
+  dpsa: { templates: [{ id: 322255, env: 'Staging' }, { id: 1113577, env: 'UAT' }], lookbackDays: 3650, mttrDays: 3 },
   assessments: [
     { key: 'full', title: 'Security Full Assessment', short: 'Full Assessment', templateId: 1080829, lookbackDays: 3650, fields: {} },
     { key: 'roe', title: '[PB-0933] Security Test – Rules of Engagement', short: 'Rules of Engagement', templateId: 72913, lookbackDays: 3650, fields: {} },
@@ -335,7 +335,7 @@ export function FormulaRulesPage({ config, dateFilter, targetCount, targetOnly, 
         <Table
           head={['Monitor', 'UberTicket template', 'History loaded']}
           rows={[
-            [<b>DPSA</b>, <>{ut.dpsa.templates.map(t => <div key={t.id}><Code>{t.id}</Code> {t.env}</div>)}</>, `Tickets created in the last ${ut.dpsa.lookbackDays} days`],
+            [<b>DPSA</b>, <>{ut.dpsa.templates.map(t => <div key={t.id}><Code>{t.id}</Code> {t.env}</div>)}</>, `Tickets created in the last ${ut.dpsa.lookbackDays} days (about ${Math.round(ut.dpsa.lookbackDays / 365)} years)`],
             ...ut.assessments.map(a => [<b>{a.short}</b>, <><Code>{a.templateId}</Code> {a.title}</>, `Last ${a.lookbackDays} days (about ${Math.round(a.lookbackDays / 365)} years)`]),
             [<b>Privacy Impact Assessment</b>, <><Code>{ut.pia.templateId}</Code> [PIA01] Privacy Impact Assessment (policies){ut.pia.enabled ? '' : ' — turned off'}</>, 'Every policy, no cut-off'],
           ]}

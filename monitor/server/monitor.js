@@ -35,8 +35,10 @@ export async function createMonitor({ root, env = process.env, envFile = path.jo
       return { id: Number(id), env: envName || id };
     }),
     refreshMs: Number(env.REFRESH_MINUTES || 5) * 60_000,
-    lookbackDays: Number(env.LOOKBACK_DAYS || 180),
-    maxPages: Number(env.MAX_PAGES || 200),
+    // DPSA window: all history by default (180 days hid older quarters, e.g. Q1 2026 by December).
+    lookbackDays: Number(env.LOOKBACK_DAYS || 3650),
+    // Safety cap per ticket list (UberTicket pages hold 10 tickets); hitting it is logged as a warning.
+    maxPages: Number(env.MAX_PAGES || 1000),
     // Archived tickets are monitored too (INCLUDE_ARCHIVED=0 leaves them out).
     includeArchived: env.INCLUDE_ARCHIVED !== '0',
     // Assessment monitors: same page and rules (priority SLA, times tested), one per UberTicket template.
@@ -173,7 +175,7 @@ export async function createMonitor({ root, env = process.env, envFile = path.jo
       } else if (!token) {
         throw new AuthError('No UberTicket token saved yet. Open Settings and paste one.');
       } else {
-        const common = { api: config.api, token, maxPages: config.maxPages, includeArchived: config.includeArchived };
+        const common = { api: config.api, token, maxPages: config.maxPages, includeArchived: config.includeArchived, warn: log };
         const lists = [
           { key: 'dpsa', label: 'DPSA', templateIds: config.templates.map((t) => t.id), lookbackDays: config.lookbackDays },
           ...config.assessments.map((m) => ({ key: m.key, label: m.short, templateIds: [m.templateId], lookbackDays: m.lookbackDays })),

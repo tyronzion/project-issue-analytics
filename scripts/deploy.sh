@@ -18,6 +18,8 @@ BRANCH="${BRANCH:-main}"
 APP_PORT="${APP_PORT:-80}"
 # Production (CT) runs the app as this systemd service; see scripts/security-issues-analytics.service.
 SERVICE_NAME="${SERVICE_NAME:-security-issues-analytics}"
+# Seconds to wait for the app to answer after a restart (the CT takes over a minute to start Vite + tracker + monitor).
+RESTART_WAIT="${RESTART_WAIT:-180}"
 START_TS="$(date +%s)"
 CURRENT_STAGE="initializing"
 PULL_RESULT="not_started"
@@ -166,7 +168,8 @@ if command -v systemctl >/dev/null 2>&1 && systemctl cat "${SERVICE_NAME}.servic
     exit 1
   fi
   RESTARTED=false
-  for _ in $(seq 1 60); do
+  echo "[deploy] Waiting up to ${RESTART_WAIT}s for the app to answer on port ${APP_PORT}"
+  for _ in $(seq 1 "${RESTART_WAIT}"); do
     sleep 1
     NEW_PID="$(systemctl show -p MainPID --value "${SERVICE_NAME}")"
     if [ "${NEW_PID:-0}" -ne 0 ] && [ "${NEW_PID}" != "${OLD_PID}" ] && curl -s -o /dev/null "http://127.0.0.1:${APP_PORT}/"; then
@@ -175,7 +178,7 @@ if command -v systemctl >/dev/null 2>&1 && systemctl cat "${SERVICE_NAME}.servic
     fi
   done
   if [ "${RESTARTED}" != true ]; then
-    echo "[deploy] ERROR: ${SERVICE_NAME} did not come back on port ${APP_PORT} within 60s."
+    echo "[deploy] ERROR: ${SERVICE_NAME} did not come back on port ${APP_PORT} within ${RESTART_WAIT}s."
     echo "[deploy]        Check as root: systemctl status ${SERVICE_NAME}; journalctl -u ${SERVICE_NAME} -n 50"
     exit 1
   fi

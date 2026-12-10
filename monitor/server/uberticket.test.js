@@ -72,3 +72,29 @@ test('fetchPolicy: one GET for the policy, id validated', async () => {
     globalThis.fetch = original;
   }
 });
+
+test('hitting MAX_PAGES while UberTicket still has full pages warns that older tickets are missing', async () => {
+  const real = globalThis.fetch;
+  let n = 0;
+  globalThis.fetch = async () => {
+    n++;
+    const data = Array.from({ length: 10 }, (_, i) => row(`${n}-${i}`, false));
+    return new Response(JSON.stringify({ status: 'success', data, limit: 10 }), { status: 200 });
+  };
+  const warnings = [];
+  try {
+    const rows = await fetchTemplateTickets({ api: 'https://x/v1', token: 't', templateIds: [322255], lookbackDays: 3650, maxPages: 2, warn: (m) => warnings.push(m) });
+    assert.equal(rows.length, 20);
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /MAX_PAGES=2/);
+  } finally { globalThis.fetch = real; }
+});
+
+test('a complete fetch (last page short) does not warn', async () => {
+  const s = stubFetch([row('a', false)]);
+  const warnings = [];
+  try {
+    await fetchTemplateTickets({ api: 'https://x/v1', token: 't', templateIds: [1], lookbackDays: 3650, maxPages: 1, warn: (m) => warnings.push(m) });
+    assert.equal(warnings.length, 0);
+  } finally { s.restore(); }
+});

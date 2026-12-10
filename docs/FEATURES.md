@@ -86,7 +86,7 @@ Read-only views of UberTicket tickets (D2). The client only calls GET endpoints.
 
 ### DPSA Monitoring (`/dpsa`)
 
-Digital Product Security Assessment tickets (templates 322255 Staging and 1113577 UAT). Target: **MTTR within 3 business days** (submitted → resolved from the activity log). Shows SLA compliance, open tickets at risk or breached, and non-compliant tickets.
+Digital Product Security Assessment tickets (templates 322255 Staging and 1113577 UAT). Target: **MTTR within 3 business days** (submitted → resolved from the activity log). Shows SLA compliance, open tickets at risk or breached, and non-compliant tickets. Loads all history by default (`LOOKBACK_DAYS`, 3650 days; `MAX_PAGES` 1000 pages of 10 per ticket list, and the log warns if a list hits that cap).
 
 ### Full Assessment (`/full-assessment`)
 
@@ -201,7 +201,7 @@ This page, in the sidebar under Settings, for everyone. It shows `docs/FEATURES.
 | UberTicket token | `monitor/data/token.enc` + `secret.key` | Yes (or paste the token again) |
 | Settings, secrets | `.env.local` (never committed) | Yes, securely |
 
-Main `.env.local` settings: `AUTH_*` (sign-in), `APP_HOSTNAMES` and `TRUST_PROXY` (reverse proxy, D9), `JIRA_*` (Jira base URL, email, API token, filter or JQL, field ids; `JIRA_ALLOWED_HOSTS` limits which Jira sites users may sync with), `DB_*` (Postgres), and optional monitor settings (`DPSA_TEMPLATES`, `FULL_TEMPLATE`, `ROE_TEMPLATE`, `PIA_TEMPLATE`, `SLA_*_DAYS`, `MTTR_TARGET_DAYS`). `.env.example` lists them with comments.
+Main `.env.local` settings: `AUTH_*` (sign-in), `APP_HOSTNAMES` and `TRUST_PROXY` (reverse proxy, D9), `JIRA_*` (Jira base URL, email, API token, filter or JQL, field ids; `JIRA_ALLOWED_HOSTS` limits which Jira sites users may sync with), `DB_*` (Postgres), and optional monitor settings (`DPSA_TEMPLATES`, `LOOKBACK_DAYS`, `MAX_PAGES`, `FULL_TEMPLATE`, `ROE_TEMPLATE`, `PIA_TEMPLATE`, `SLA_*_DAYS`, `MTTR_TARGET_DAYS`). `.env.example` lists them with comments.
 
 ## Running, deploying and moving the app
 

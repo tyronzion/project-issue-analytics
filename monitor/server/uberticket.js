@@ -5,11 +5,12 @@ export class AuthError extends Error {}
 
 // includeArchived: also return archived tickets (UberTicket's "Include archived" filter sends _includeArchived=1).
 // onPage(page, rowsSoFar) is called after each page, for progress reporting.
-export async function fetchTemplateTickets({ api, token, templateIds, lookbackDays, maxPages, includeArchived = true, log = () => {}, onPage = () => {} }) {
+export async function fetchTemplateTickets({ api, token, templateIds, lookbackDays, maxPages, includeArchived = true, log = () => {}, warn = log, onPage = () => {} }) {
   const cutoff = Date.now() - lookbackDays * 86_400_000;
   const all = [];
   const seen = new Set();
 
+  let complete = false;
   for (let page = 1; page <= maxPages; page++) {
     const qs = new URLSearchParams({
       page: String(page),
@@ -25,9 +26,10 @@ export async function fetchTemplateTickets({ api, token, templateIds, lookbackDa
     onPage(page, all.length);
 
     const limit = Number(body.limit) || rows.length;
-    if (rows.length === 0 || rows.length < limit) break;
-    if (rows.every((r) => Date.parse(r.created_at) < cutoff)) break;
+    if (rows.length === 0 || rows.length < limit || rows.every((r) => Date.parse(r.created_at) < cutoff)) { complete = true; break; }
   }
+  // Stopped by the page cap while UberTicket still had more: older tickets are missing. Say so.
+  if (!complete) warn(`WARNING: templates ${templateIds.join(',')} stopped at MAX_PAGES=${maxPages}; older tickets were not loaded. Raise MAX_PAGES.`);
   return all.filter((r) => Date.parse(r.created_at) >= cutoff);
 }
 

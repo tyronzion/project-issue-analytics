@@ -15,6 +15,8 @@ Monitors **Digital Product Security Assessment** tickets in UberTicket against t
 
 Templates watched: `322255` (DPSA in Staging), `1113577` (DPSA in UAT).
 
+Settings: `DPSA_TEMPLATES`, `LOOKBACK_DAYS` (default 3650 ≈ all history), `MAX_PAGES` (per ticket list, default 1000 pages of 10; hitting it logs a `WARNING`).
+
 ## Run
 
 ```bash
